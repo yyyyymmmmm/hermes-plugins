@@ -6,25 +6,23 @@
 
 ## 目录索引
 
-| 目录 / 条目 | 说明 | 状态 |
+| 目录 | 说明 | 状态 |
 |---|---|---|
-| （待充实） | 自研或整理过的 Hermes 插件将放在独立子目录 | 空 |
+| [auto-titler/](./auto-titler/) | 会话自动标题（科学命名配置、安装与排障） | 已收录 |
 
-### 外部推荐（暂索引）
-
-| 插件 | 说明 | 链接 |
-|---|---|---|
-| hermes-auto-titler | 会话自动标题；本机科学命名配置说明另见 guide 仓库 | [上游](https://github.com/Vocllum/hermes-auto-titler) · [使用说明](https://github.com/yyyyymmmmm/hermes-auto-titler-guide) |
+上游插件本体仍在 [Vocllum/hermes-auto-titler](https://github.com/Vocllum/hermes-auto-titler)；本目录放的是**使用说明与本机验证配置**，不是上游源码镜像。
 
 ## 使用方式（概览）
 
-1. 浏览索引找到插件  
+1. 浏览上表找到插件  
 2. 进入对应目录阅读安装与配置说明  
 3. 用 Hermes 安装，例如：
 
 ```bash
-hermes plugins install <git-url-or-catalog-name> --enable
-hermes gateway restart   # 升级/更换 hook 插件后建议重启
+hermes plugins install https://github.com/Vocllum/hermes-auto-titler \
+  --ref 197240312f8c4d4b42ae1068a727789bf2a28474 \
+  --force --enable --yes-deps
+hermes gateway restart
 ```
 
 本机常见路径：
@@ -36,14 +34,13 @@ hermes gateway restart   # 升级/更换 hook 插件后建议重启
 ## 贡献约定（草案）
 
 - 每个插件一个独立文件夹  
-- 至少包含：`plugin.yaml`（或清晰安装说明）、`README.md`  
-- 写明兼容的 Hermes 版本  
+- 至少包含清晰的 `README.md`（安装、配置、兼容版本、排障）  
+- 若包含自研代码：附 `plugin.yaml`  
 - 不要提交 API key / `.env` / 私人配置
 
 ## 相关仓库
 
 - Skill 资源库：https://github.com/yyyyymmmmm/hermes-skills  
-- Auto Titler 使用说明：https://github.com/yyyyymmmmm/hermes-auto-titler-guide  
 - 有天 App：https://github.com/yyyyymmmmm/oneday-app  
 
 ---
