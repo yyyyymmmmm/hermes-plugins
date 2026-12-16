@@ -81,7 +81,7 @@ def test_an_old_hermes_without_plugin_skills_is_left_alone():
 def test_the_page_gets_the_apps_theme_first_and_the_probe_last():
     for page in (DESKTOP_PAGE, "<p>just words</p>", "<html><body><p>no head</p></body></html>"):
         out = check_page.dressed(page, "dark")
-        assert out.index('id="hq-check-prelude"') < out.index("<p")
+        assert out.index('id="inkbot-check-prelude"') < out.index("<p")
         assert out.rindex("__hqCheckResult") > out.rindex("<p")
     assert check_page.dressed(DESKTOP_PAGE, "dark").startswith("<!doctype html>"), "the doctype stays first"
     assert "#101218" in check_page.prelude("dark") and "#f2f2f7" in check_page.prelude("light")
@@ -101,7 +101,7 @@ def test_a_desktop_page_is_told_what_falls_apart_on_a_phone(tmp_path, capsys, mo
     assert "is 19 tall" in out or "tall: make controls at least 44" in out
     pictures = [line.strip() for line in out.splitlines() if line.strip().endswith(".png")]
     assert len(pictures) == 3 and all(Path(p).stat().st_size > 1000 for p in pictures)
-    assert not list(tmp_path.glob(".hq-page-check-*")), "the dressed copies are cleaned up"
+    assert not list(tmp_path.glob(".inkbot-page-check-*")), "the dressed copies are cleaned up"
 
 
 @needs_chrome

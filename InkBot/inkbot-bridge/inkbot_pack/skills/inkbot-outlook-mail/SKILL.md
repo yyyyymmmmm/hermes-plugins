@@ -1,11 +1,19 @@
 ---
 name: inkbot-outlook-mail
 description: "搜索、阅读与收发Outlook邮件，要查收件箱或写信时用。"
+description_en: "Search, read and send Outlook mail."
+version: "0.1.0"
+title_zh: "Outlook邮箱"
+title_en: "Outlook Mail"
+detail_zh: "搜索、阅读与收发 Outlook 邮件。"
+detail_en: "Search, read and send Outlook mail."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Outlook 邮箱
+
+连接入口（Composio）：在 Hermes 设置的连接器/MCP 中添加 Composio（tool_router），在 Composio 连接页完成该服务的 OAuth 授权；实际授予的 scope 以 OAuth 同意页为准，本技能需要的 scope 列在技能包 manifest 的 dependencies.oauth_scopes。连接后先用 COMPOSIO_MANAGE_CONNECTIONS 核验对应 toolkit 已连接，再用 COMPOSIO_SEARCH_TOOLS 找真实工具名，不猜工具名与参数。未连接时明说并给上述入口，不索取密码。
+
 
 ## 触发边界
 - 适用：查邮件（按发件人、主题、时间、未读、文件夹筛）、读某封全文、发新信、回复、全部回复、标记已读/未读、删除邮件、做收件箱摘要。

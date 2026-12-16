@@ -1,11 +1,19 @@
 ---
 name: inkbot-outlook-contacts
 description: "在Outlook通讯录里查找与增改联系人，要查或存联系方式时用。"
+description_en: "Find and edit Outlook contacts."
+version: "0.1.0"
+title_zh: "Outlook通讯录"
+title_en: "Outlook Contacts"
+detail_zh: "在 Outlook 通讯录查找与增改联系人。"
+detail_en: "Find and edit Outlook contacts."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Outlook 通讯录
+
+连接入口（Composio）：在 Hermes 设置的连接器/MCP 中添加 Composio（tool_router），在 Composio 连接页完成该服务的 OAuth 授权；实际授予的 scope 以 OAuth 同意页为准，本技能需要的 scope 列在技能包 manifest 的 dependencies.oauth_scopes。连接后先用 COMPOSIO_MANAGE_CONNECTIONS 核验对应 toolkit 已连接，再用 COMPOSIO_SEARCH_TOOLS 找真实工具名，不猜工具名与参数。未连接时明说并给上述入口，不索取密码。
+
 
 ## 触发边界
 - 适用：在 Outlook 通讯录里找某人（按姓名、邮箱、电话）、浏览联系人列表、看某人详情、新建联系人、改某个联系人的字段、删联系人。

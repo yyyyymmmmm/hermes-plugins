@@ -7,5 +7,15 @@
   "tab": {
     "hidden": true
   },
-  "api": "plugin_api.py"
+  "api": "plugin_api.py",
+  "display_name": {
+    "zh": "手机互联",
+    "en": "Mobile Link"
+  },
+  "description_zh": "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。",
+  "description_en": "Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment.",
+  "dependencies": {
+    "required": [],
+    "optional": []
+  }
 }

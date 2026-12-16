@@ -19,7 +19,7 @@ def digest(files):
     return sha(json.dumps(files, sort_keys=True).encode())
 
 
-def build_items(manifest, previous):
+def build_items(manifest, previous, reset=False):
     skills, hashes = {}, {}
     for path, checksum in sorted(manifest["files"].items()):
         category, name = path.split("/", 1)
@@ -36,11 +36,16 @@ def build_items(manifest, previous):
     result = {}
     for key, (category, checksum) in hashes.items():
         old = previous.get(key, {})
-        history = dict(old.get("history", {}))
-        version = old.get("version", "1.0.0")
-        if old and old["sha256"] != checksum:
-            prefix, patch = version.rsplit(".", 1)
-            version = prefix + "." + str(int(patch) + 1)
+        if reset:
+            # 0.1.0 reset (new product, no installed base): every item starts
+            # at 0.1.0 and pre-reset history is dropped.
+            history, version = {}, "0.1.0"
+        else:
+            history = dict(old.get("history", {}))
+            version = old.get("version", "0.1.0")
+            if old and old["sha256"] != checksum:
+                prefix, patch = version.rsplit(".", 1)
+                version = prefix + "." + str(int(patch) + 1)
         history[checksum] = version
         result[key] = dict(version=version, sha256=checksum, category=category, history=history)
     return result
@@ -73,7 +78,15 @@ def build(root=ROOT, check=False):
               for name, checksum in files(pack / group).items()}
     if manifest["files"] != actual:
         raise ValueError("Bundled pack differs from its manifest")
-    items = build_items(manifest, old.get("items", {}))
+    bundled_old = {}
+    if (pack / "catalog.json").exists():
+        try:
+            bundled_old = json.loads((pack / "catalog.json").read_bytes())
+        except ValueError:
+            bundled_old = {}
+    items = build_items(manifest, bundled_old.get("items", old.get("items", {})),
+                        reset=manifest["version"] == "0.1.0"
+                        and bundled_old.get("packVersion", old.get("packVersion")) != "0.1.0")
     kit = dict(schema=1, packVersion=manifest["version"], items=items)
     bundled = encode(kit)
     plugins = {}
@@ -88,7 +101,10 @@ def build(root=ROOT, check=False):
         if slug == "inkbot-bridge":
             tree["inkbot_pack/catalog.json"] = sha(bundled)
         plugins[slug] = dict(version=field("version"), sha256=digest(tree))
-    catalog = dict(kit, plugins=plugins)
+    # Single source of truth: per-item versions/hashes live only in the bundled
+    # pack catalog; the root catalog carries plugin hashes and points at it.
+    catalog = dict(schema=1, packVersion=manifest["version"], plugins=plugins,
+                   pack_catalog="inkbot-bridge/inkbot_pack/catalog.json")
     for p, data in ((pack / "catalog.json", bundled), (path, encode(catalog))):
         if p.exists() and p.read_bytes() == data:
             continue
@@ -104,6 +120,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     result = build(check=parser.parse_args().check)
-    print("Pack", result["packVersion"], len(result["items"]), "items")
+    print("Pack", result["packVersion"], result["pack_catalog"])
     for key, row in result["plugins"].items():
         print(key, row["version"], row["sha256"][:12])

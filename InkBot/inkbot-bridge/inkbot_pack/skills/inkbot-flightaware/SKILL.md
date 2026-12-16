@@ -1,11 +1,19 @@
 ---
 name: inkbot-flightaware
 description: 查询具体航班的起降时间、实时状态与延误取消，用户问某航班动态时用。
+description_en: "Check a specific flight's status, delays and cancellations."
+version: "0.1.0"
+title_zh: "航班动态"
+title_en: "Flight Status"
+detail_zh: "查询具体航班状态与延误取消。"
+detail_en: "Check a specific flight's status, delays and cancellations."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # 航班动态（FlightAware）
+
+注意：Composio 目录不含此服务，不能经 Composio 连接；需要该服务自身的授权入口或用户自备凭据填入设置。
+
 
 ## 触发边界
 - 适用：某具体航班的计划/预计/实际起降时间、状态、延误、取消、位置与航迹、机场动态、航司航班列表、历史航班与时刻表查询；「我记得是三点起飞，对吗」这类时刻核验。
@@ -13,7 +21,7 @@ description: 查询具体航班的起降时间、实时状态与延误取消，�
 - 记忆只能用来认出是哪趟行程，不能当作时刻已核实的证据；回答前必须查当下数据核验确切的带日期航班。
 
 ## 依赖与开通条件
-- **需用户自备 FlightAware AeroAPI 密钥**：在 FlightAware 官网申请 AeroAPI，把密钥填入 Hermes 设置的环境变量（如 `FLIGHTAWARE_API_KEY`），之后通过终端调 AeroAPI（或接对应 MCP）。绝不向用户索要密钥粘贴到对话里，也不在回复中露出密钥。
+- **需用户自备 FlightAware AeroAPI 密钥**：在 FlightAware 官网申请 AeroAPI，把密钥填入手机互联插件的 `FLIGHTAWARE_API_KEY` 环境变量填入项（plugin.yaml optional_env，设置页填写），之后通过终端调 AeroAPI。绝不向用户索要密钥粘贴到对话里，也不在回复中露出密钥。
 - **未接通时**：明说 FlightAware 未接通，给出开通路径；同时降级用联网搜索查航司/机场官方航班状态页，结果标明来源与时效不如 AeroAPI，不假装是 FlightAware 数据。
 
 ## 执行流程

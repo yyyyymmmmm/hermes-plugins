@@ -15,6 +15,19 @@ PACK = Path(__file__).parent / "inkbot_pack"
 _LOCK = threading.RLock()
 _SLUG = re.compile(r"inkbot-[a-z0-9]+(?:-[a-z0-9]+)*")
 _SHA = re.compile("[a-f0-9]{64}")
+# What this deployment layer can itself verify as present: the bridge plugin that
+# is running it and the tools it registers. Connectors, other plugins and device
+# switches cannot be verified here, so a skill depending on them stays blocked
+# even if its manifest entry is unblocked by hand (fail closed).
+_AVAILABLE_PLUGINS = {"inkbot-bridge"}
+_AVAILABLE_TOOLS = {
+    "device_contacts_search", "device_location", "device_reminders", "device_calendar",
+    "device_alarms", "device_photos", "device_health", "device_motion", "device_music",
+    "device_draft", "device_request_result", "tasks_list", "tasks_add", "tasks_update",
+    "tasks_offer", "tasks_next_prep", "tasks_ideas", "goals_list", "goals_offer",
+    "goals_update", "goals_next_review", "draft_message", "show_products", "order_card",
+    "show_flights", "show_hotels", "ask_to_act", "notify_message",
+}
 _TEMPLATES = (
     "SOUL.md", "SYSTEM_PROMPT.md", "AGENTS.md", "IDENTITY.md", "INBOX.md", "MEMORY.md",
     "memory/people/INDEX.md", "memory/people/_template.md", "memory/scenes/work.md",
@@ -59,7 +72,36 @@ def _digest(tree):
     return _sha(json.dumps(hashes, sort_keys=True).encode())
 
 
-def _catalog(pack):
+def _locale(value):
+    if value is None:
+        return "zh"
+    if not isinstance(value, str):
+        raise ValueError("locale 无效。")
+    v = value.strip().lower().replace("_", "-")
+    if v.startswith("zh"):
+        return "zh"
+    if v.startswith("en"):
+        return "en"
+    raise ValueError("locale 只支持 zh 或 en。")
+
+
+def _bilingual(value):
+    return (isinstance(value, dict) and set(value) == {"zh", "en"}
+            and all(isinstance(value[k], str) and value[k] for k in value))
+
+
+def _unmet(deps):
+    """Dependency names this layer cannot verify as satisfied (fail closed)."""
+    unmet = []
+    unmet += [f"plugin:{x}" for x in deps["plugins"] if x not in _AVAILABLE_PLUGINS]
+    unmet += [f"tool:{x}" for x in deps["tools"] if x not in _AVAILABLE_TOOLS]
+    unmet += [f"connector:{x}" for x in deps["connectors"]]
+    unmet += [f"env:{x}" for x in deps["env"] if not os.environ.get(x)]
+    return unmet
+
+
+def _catalog(pack, locale="zh"):
+    locale = _locale(locale)
     if pack.is_symlink() or not pack.is_dir():
         raise Conflict("Bridge 缺少部署包，请先更新插件。")
     manifest = pack / "manifest.json"
@@ -70,42 +112,83 @@ def _catalog(pack):
              for name, data in _tree(pack / group).items()}
     if {name: _sha(data) for name, data in files.items()} != m["files"]:
         raise Conflict("部署包完整性检查未通过，请重新获取。")
-    if not isinstance(m["blocked"], dict):
+    skills = m.get("skills")
+    if not isinstance(skills, dict) or not skills:
         raise Conflict("部署限制清单无效。")
     allowed = m.get("core_skills")
     if not isinstance(allowed, list) or any(type(k) is not str or not _SLUG.fullmatch(k) for k in allowed):
         raise Conflict("可选技能列表无效。")
+    for slug, meta in skills.items():
+        if not _SLUG.fullmatch(slug) or not isinstance(meta, dict):
+            raise Conflict("技能清单无效。")
+        if not _bilingual(meta.get("title")) or not _bilingual(meta.get("detail")):
+            raise Conflict("技能双语标题或说明无效。")
+        if meta.get("blocked") is not None and not _bilingual(meta["blocked"]):
+            raise Conflict("技能拦截原因无效。")
+        deps = meta.get("dependencies")
+        if not isinstance(deps, dict) or any(
+                not isinstance(deps.get(k), list)
+                or any(not isinstance(x, str) or not x for x in deps[k])
+                for k in ("plugins", "tools", "connectors", "env", "oauth_scopes")):
+            raise Conflict("技能依赖清单无效。")
+        if deps.get("composio_toolkit") is not None and not isinstance(deps["composio_toolkit"], str):
+            raise Conflict("技能依赖清单无效。")
     trees, items = {}, {}
     labels = {
-        "SOUL.md": "工作风格 · 务实理性", "AGENTS.md": "工作区规则", "IDENTITY.md": "身份与称呼",
-        "SYSTEM_PROMPT.md": "系统提示词", "INBOX.md": "待整理记录", "MEMORY.md": "记忆索引",
-        "memory/people/INDEX.md": "人物索引", "memory/people/_template.md": "人物记录模板",
-        "memory/scenes/work.md": "工作场景", "deliverables/README.md": "交付文件说明",
+        "SOUL.md": ("工作风格 · 务实理性", "Working style"), "AGENTS.md": ("工作区规则", "Workspace rules"),
+        "IDENTITY.md": ("身份与称呼", "Identity"), "SYSTEM_PROMPT.md": ("系统提示词", "System prompt"),
+        "INBOX.md": ("待整理记录", "Inbox"), "MEMORY.md": ("记忆索引", "Memory index"),
+        "memory/people/INDEX.md": ("人物索引", "People index"),
+        "memory/people/_template.md": ("人物记录模板", "Person template"),
+        "memory/scenes/work.md": ("工作场景", "Work scene"),
+        "deliverables/README.md": ("交付文件说明", "Deliverables guide"),
     }
     for name, data in sorted(files.items()):
         group, _, path = name.partition("/")
         if group == "standing-context" and path.endswith(".md"):
             category = "memory" if path.startswith(("memory/", "MEMORY.", "INBOX.")) else "prompt"
-            reason = m["blocked"].get(name) or m["blocked"].get(path) or "只读模板，不写入个人配置或记忆。"
+            zh, en = labels.get(path, (path, path))
+            reason = {"zh": "只读模板，不写入个人配置或记忆。",
+                      "en": "Read-only template; not written into personal config or memory."}
             if path == "SOUL.md":
-                reason = "此处显示随包人格模板。未修改当前智能体的名称与工作风格。"
-            items[path] = dict(id=path, title=labels.get(path, path), category=category, state="blocked",
-                               detail=reason, canRestore=False)
+                reason = {"zh": "此处显示随包人格模板。未修改当前智能体的名称与工作风格。",
+                          "en": "Bundled persona template; your bot's name and style are unchanged."}
+            items[path] = dict(id=path, title=zh if locale == "zh" else en,
+                               title_zh=zh, title_en=en, category=category, state="blocked",
+                               detail=reason[locale], detail_zh=reason["zh"], detail_en=reason["en"],
+                               canRestore=False)
         elif group == "skills":
             slug, _, filename = path.partition("/")
             if not _SLUG.fullmatch(slug) or not filename:
                 raise Conflict("技能名称无效。")
             trees.setdefault(slug, {})[filename] = data
+    if set(trees) != set(skills):
+        raise Conflict("技能清单不完整。")
     for slug, tree in trees.items():
-        if "SKILL.md" not in tree or slug not in m["skill_titles"]:
+        if "SKILL.md" not in tree:
             raise Conflict("技能清单不完整。")
-        reason = m["blocked"].get(slug)
-        if (slug not in allowed or slug in m["blocked"]) and not reason:
-            reason = "此技能尚未适配。"
-        items[slug] = dict(id=slug, title=m["skill_titles"][slug], category="skill",
-                           state="missing", detail="尚未安装", canRestore=False)
-        if reason:
-            items[slug]["warning"] = reason
+        meta = skills[slug]
+        item = dict(id=slug, title=meta["title"][locale],
+                    title_zh=meta["title"]["zh"], title_en=meta["title"]["en"],
+                    category="skill", state="missing",
+                    detail=meta["detail"][locale],
+                    detail_zh=meta["detail"]["zh"], detail_en=meta["detail"]["en"],
+                    version=meta.get("version"), dependencies=meta["dependencies"],
+                    canRestore=False)
+        # True interception: a blocked or dependency-unmet skill is not
+        # installable at all (no token is issued, _apply refuses it), not a
+        # warning the client can confirm past.
+        blocked = meta.get("blocked")
+        if slug not in allowed and not blocked:
+            blocked = {"zh": "此技能尚未适配。", "en": "This skill is not adapted yet."}
+        unmet = _unmet(meta["dependencies"])
+        if blocked or unmet:
+            reason = blocked or {
+                "zh": "依赖未满足：" + "、".join(unmet) + "。部署层无法核验的依赖一律拦截。",
+                "en": "Unmet dependencies: " + ", ".join(unmet) + ". Unverifiable dependencies are blocked."}
+            item.update(state="blocked", detail=reason[locale],
+                        detail_zh=reason["zh"], detail_en=reason["en"], unmet=unmet)
+        items[slug] = item
     for key, item in items.items():
         item["sha256"] = (_digest(trees[key]) if key in trees
                           else _sha(files["standing-context/" + key]))
@@ -139,8 +222,8 @@ def _changes(actual, proposed):
     return "\n".join(lines)
 
 
-def preview(key, *, home=None, pack=PACK):
-    items, trees, files = _catalog(pack)
+def preview(key, *, home=None, pack=PACK, locale="zh"):
+    items, trees, files = _catalog(pack, locale)
     if not isinstance(key, str) or key not in items:
         raise ValueError("不存在此模板或技能。")
     data = trees[key]["SKILL.md"] if key in trees else files["standing-context/" + key]
@@ -148,7 +231,8 @@ def preview(key, *, home=None, pack=PACK):
     for name, document in sorted(trees.get(key, {}).items()):
         if name.startswith("references/") and name.endswith(".md"):
             content += "\n\n—— " + name + " ——\n\n" + document.decode("utf8")
-    result = {"title": items[key]["title"], "content": content}
+    result = {"title": items[key]["title"], "title_zh": items[key].get("title_zh"),
+              "title_en": items[key].get("title_en"), "locale": _locale(locale), "content": content}
     if home is not None and key in trees:
         target = _directory(_directory(Path(home)) / "skills") / key
         if target.exists() and not target.is_symlink():
@@ -185,8 +269,8 @@ def _installed(path):
     return _digest(_tree(path)) if path.exists() else ""
 
 
-def _inspect(home, pack):
-    items, trees, _ = _catalog(pack)
+def _inspect(home, pack, locale="zh"):
+    items, trees, _ = _catalog(pack, locale)
     skills = _directory(home / "skills")
     root = _directory(home / ".inkbot-deployment")
     records = _records(root)
@@ -198,7 +282,7 @@ def _inspect(home, pack):
             current = _installed(skills / key)
             record = records.get(key)
             row["token"] = _sha(json.dumps([str(home.resolve()), key, current, row["sha256"],
-                                            row.get("warning"), record]).encode())
+                                            row.get("unmet"), record]).encode())
             if current:
                 row["installedSha256"] = current
             if not current:
@@ -236,15 +320,15 @@ def _stage(path, tree):
         raise Conflict("暂存文件核验失败。")
 
 
-def _apply(home, pack, root, ids, action, tokens, overwrite):
-    items, trees, records = _inspect(home, pack)
+def _apply(home, pack, root, ids, action, tokens, overwrite, locale="zh"):
+    items, trees, records = _inspect(home, pack, locale)
     for key in ids:
         row = items.get(key)
         if not row or row["category"] != "skill" or row["state"] == "blocked":
             raise Conflict("选择中包含不可部署或未知的项目。")
         if tokens is not None and tokens[key] != row["token"]:
             raise Conflict("档案、技能或部署包已变化，请重新检查。")
-        if action == "install" and row.get("warning") and tokens is None:
+        if action == "install" and row.get("unmet") and tokens is None:
             raise Conflict("请更新客户端，核对技能依赖后单独选择。")
         if (row["state"] == "modified") != (key in overwrite):
             raise Conflict("技能已被修改，请核对差异并明确选择覆盖。")
@@ -307,17 +391,18 @@ def _apply(home, pack, root, ids, action, tokens, overwrite):
     return changed
 
 
-def _versions(pack, items):
+def _versions(pack, items, locale="zh"):
     # Optional release metadata cannot grant write permissions. Version labels
     # attach only to known digests. Never read a user's private prompt text.
     manifest = json.loads((pack / "manifest.json").read_bytes())
     prompts = manifest.get("prompts")
     allowed = _TEMPLATES
     prompt_ids = [key for key in allowed if key in items and isinstance(prompts, list)
-                  and "standing-context/" + key in prompts and key not in manifest["blocked"]
-                  and "standing-context/" + key not in manifest["blocked"]]
+                  and "standing-context/" + key in prompts]
     for key in prompt_ids:
-        items[key].update(state="preview", detail="可预览模板并单独核对差异，确认后再应用。此处版本仅代表随包模板。")
+        items[key].update(state="preview", detail=("可预览模板并单独核对差异，确认后再应用。此处版本仅代表随包模板。"
+                                               if locale == "zh" else
+                                               "Preview the template and its diff before applying. Version is the bundled template's."))
     path = pack / "catalog.json"
     if path.is_file() and not path.is_symlink() and path.stat().st_size <= 1024 * 1024:
         try:
@@ -339,10 +424,10 @@ def _versions(pack, items):
     return dict(packVersion=manifest.get("version"), promptIDs=prompt_ids)
 
 
-def run(home, body=None, *, pack=PACK):
+def run(home, body=None, *, pack=PACK, locale=None):
     if body is not None:
         if (type(body) is not dict or not {"ids", "action"} <= set(body) <= {
-                    "ids", "action", "tokens", "overwrite"}
+                    "ids", "action", "tokens", "overwrite", "locale"}
                 or body["action"] not in ("install", "restore")
                 or type(body["ids"]) is not list or not 1 <= len(body["ids"]) <= 100
                 or any(type(i) is not str or not _SLUG.fullmatch(i) for i in body["ids"])
@@ -356,6 +441,7 @@ def run(home, body=None, *, pack=PACK):
                 or len(set(overwrite)) != len(overwrite) or not set(overwrite) <= set(body["ids"])
                 or (overwrite and (tokens is None or body["action"] != "install"))):
             raise ValueError("覆盖选择无效。")
+    locale = _locale(locale if locale is not None else (body or {}).get("locale"))
     home = Path(home)
     if not home.is_dir() or home.is_symlink():
         raise Conflict("档案目录不可用。")
@@ -364,7 +450,7 @@ def run(home, body=None, *, pack=PACK):
         if body is not None:
             root = _directory(home / ".inkbot-deployment")
             with _exclusive(root):
-                n = _apply(home, pack, root, body["ids"], body["action"], tokens, overwrite)
+                n = _apply(home, pack, root, body["ids"], body["action"], tokens, overwrite, locale)
             msg = f"已{'恢复' if body['action'] == 'restore' else '部署'} {n} 项，请在新会话核实可用性。"
-        items, _, _ = _inspect(home, pack)
-        return dict(items=list(items.values()), message=msg, **_versions(pack, items))
+        items, _, _ = _inspect(home, pack, locale)
+        return dict(items=list(items.values()), message=msg, locale=locale, **_versions(pack, items, locale))

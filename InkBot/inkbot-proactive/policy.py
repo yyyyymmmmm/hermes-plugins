@@ -266,7 +266,7 @@ def evaluate_offer_gate(
         now_local = now_utc.astimezone()
 
     if not settings.get("enabled", False):
-        return GateDecision(False, 0, "Proactivity (Beta) is turned off.")
+        return GateDecision(False, 0, "Proactive is turned off.")
 
     disabled_cats = set(settings.get("disabled_categories") or [])
     if category in disabled_cats:

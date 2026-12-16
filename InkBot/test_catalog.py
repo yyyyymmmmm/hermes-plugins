@@ -22,13 +22,13 @@ class CatalogTests(unittest.TestCase):
         old = build_items({"files": files}, {})
         files["skills/inkbot-demo/references/guide.md"] = sha(b"new")
         new = build_items({"files": files}, old)
-        self.assertEqual(new["inkbot-demo"]["version"], "1.0.1")
+        self.assertEqual(new["inkbot-demo"]["version"], "0.1.1")
         self.assertEqual(new["SOUL.md"], old["SOUL.md"])
         self.assertEqual(new["MEMORY.md"], old["MEMORY.md"])
         self.assertEqual(new, build_items({"files": files, "version": "3.1.0"}, new))
         files["standing-context/SOUL.md"] = sha(b"update")
         last = build_items({"files": files}, new)
-        self.assertEqual(last["SOUL.md"]["version"], "1.0.1")
+        self.assertEqual(last["SOUL.md"]["version"], "0.1.1")
         self.assertEqual(last["inkbot-demo"], new["inkbot-demo"])
 
     def test_pack_metadata_and_installed_hash(self):
@@ -74,7 +74,8 @@ class CatalogTests(unittest.TestCase):
             self.assertNotEqual(initial["plugins"]["inkbot-browser"], changed["plugins"]["inkbot-browser"])
             for name in ("inkbot-bridge", "inkbot-proactive", "inkbot-screen"):
                 self.assertEqual(initial["plugins"][name], changed["plugins"][name])
-            self.assertEqual(initial["items"], changed["items"])
+            self.assertNotIn("items", initial)
+            self.assertEqual(initial["pack_catalog"], changed["pack_catalog"])
 
 
 if __name__ == "__main__":

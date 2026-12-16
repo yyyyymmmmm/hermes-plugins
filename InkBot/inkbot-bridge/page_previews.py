@@ -21,7 +21,7 @@ log = logging.getLogger("inkbot-bridge")
 
 MARK = "_inkbot_page_previews"
 # The preview column the list's query gets while the wrapper is on; the marker is how the read finds that query.
-BLANK = "/* hermes-hq page previews */ '' AS _preview_raw"
+BLANK = "/* inkbot page previews */ '' AS _preview_raw"
 # A chunk of ids per follow-up read, under SQLite's oldest bound-variable limit (999).
 CHUNK = 500
 
@@ -101,9 +101,9 @@ def _with_previews(db, read_all, preview_sql, rows):
     for start in range(0, len(ids), CHUNK):
         chunk = ids[start:start + CHUNK]
         marks = ", ".join("?" for _ in chunk)
-        for found in read_all(db, f"SELECT s.id AS _hq_page_id, {preview_sql('s.id')} FROM sessions s"
+        for found in read_all(db, f"SELECT s.id AS _inkbot_page_id, {preview_sql('s.id')} FROM sessions s"
                                   f" WHERE s.id IN ({marks})", chunk):
-            raw[found["_hq_page_id"]] = found["_preview_raw"]
+            raw[found["_inkbot_page_id"]] = found["_preview_raw"]
     filled = []
     for row in rows:
         data = dict(row)

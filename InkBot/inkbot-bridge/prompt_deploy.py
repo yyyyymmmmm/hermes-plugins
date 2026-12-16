@@ -20,6 +20,28 @@ _LOC.update({k: "workspace/" + k for k in {"IDENTITY.md", "deliverables/README.m
 _LOC.update(dict.fromkeys(_MEMORY, "memories/MEMORY.md"))
 TEMPLATE_IDS = frozenset(_LOC)
 _SYS = "SYSTEM_PROMPT.md"
+_TITLES = {
+    "SOUL.md": ("工作风格 · 务实理性", "Working style"), "AGENTS.md": ("工作区规则", "Workspace rules"),
+    "IDENTITY.md": ("身份与称呼", "Identity"), "SYSTEM_PROMPT.md": ("系统提示词", "System prompt"),
+    "INBOX.md": ("待整理记录", "Inbox"), "MEMORY.md": ("记忆索引", "Memory index"),
+    "memory/people/INDEX.md": ("人物索引", "People index"),
+    "memory/people/_template.md": ("人物记录模板", "Person template"),
+    "memory/scenes/work.md": ("工作场景", "Work scene"),
+    "deliverables/README.md": ("交付文件说明", "Deliverables guide"),
+}
+_NATIVE_DETAIL = {"zh": "直接保存到当前智能体的 Hermes 原生记忆，新会话生效。",
+                  "en": "Saved directly to this bot's Hermes native memory; applies in new sessions."}
+
+
+def _locale(value):
+    if value is None:
+        return "zh"
+    v = str(value).strip().lower().replace("_", "-")
+    if v.startswith("zh"):
+        return "zh"
+    if v.startswith("en"):
+        return "en"
+    raise ValueError("locale 只支持 zh 或 en。")
 _LOCK = threading.RLock()
 
 
@@ -127,7 +149,7 @@ def _target(home, key, config):
     return _parents(home, _LOC[key])
 
 
-def _native(row, home, raw, config, root, template):
+def _native(row, home, raw, config, root, template, locale="zh"):
     from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError
     from tools.context import host_feature_enabled
     from tools.memory_tool import get_builtin_memory_store_flags, get_builtin_memory_config
@@ -152,7 +174,8 @@ def _native(row, home, raw, config, root, template):
                 MemoryStore._parse_entries(saved["before"] or "")))
     row.update(current=ENTRY_DELIMITER.join(entries), memoryEntries=entries, memoryTemplate=template,
                memoryLimit=limit, canApply=True, canReplace=bool(entries),
-               detail="直接保存到当前智能体的 Hermes 原生记忆，新会话生效。")
+               detail=_NATIVE_DETAIL[locale], detail_zh=_NATIVE_DETAIL["zh"],
+               detail_en=_NATIVE_DETAIL["en"])
     row["digest"] = _sha(json.dumps([str(home.resolve()), row["profile"], row["id"], template,
                                       raw, config, limit, record]))
     return row, home / _LOC[row["id"]], raw, None, receipt, record, None, None
@@ -188,12 +211,14 @@ def _native_change(row, body, record):
     return result
 
 
-def _plan(home, profile, key):
+def _plan(home, profile, key, locale="zh"):
     home = Path(home)
     if not profile or not home.is_absolute() or not home.is_dir() or home.is_symlink():
         raise Conflict("无法确认目标档案。")
     template = _template(key)
-    row = dict(id=key, title=key, profile=profile, current="", proposed="", digest="",
+    zh, en = _TITLES.get(key, (key, key))
+    row = dict(id=key, title=zh if locale == "zh" else en, title_zh=zh, title_en=en,
+               locale=locale, profile=profile, current="", proposed="", digest="",
                canApply=False, canRestore=False, restoreContent="", managed=False,
                location=_LOC[key], detail="", replacement="", canReplace=False)
     try:
@@ -204,7 +229,7 @@ def _plan(home, profile, key):
         path = _target(home, key, config)
         raw = _read(path)
         if key in _MEMORY:
-            return _native(row, home, raw, config, root, template)
+            return _native(row, home, raw, config, root, template, locale)
         if key == _SYS and config != raw:
             raise Conflict("配置已变化。")
         current = _content(key, raw)
@@ -271,9 +296,9 @@ def _plan(home, profile, key):
         return (row,)
 
 
-def preview(home, profile, key):
+def preview(home, profile, key, locale=None):
     with _LOCK:
-        return _plan(home, profile, key)[0]
+        return _plan(home, profile, key, _locale(locale))[0]
 
 
 def _replace(path, expected, value):

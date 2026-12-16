@@ -1,7 +1,7 @@
 {
   "name": "inkbot-proactive",
   "label": "主动提醒 (Proactive)",
-  "description": "主动提醒：智能体主动找你、定时提醒。Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you.",
+  "description": "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source.",
   "icon": "Sparkles",
   "version": "0.1.0",
   "tab": {
@@ -10,5 +10,17 @@
   },
   "entry": "dist/index.js",
   "css": "dist/style.css",
-  "api": "plugin_api.py"
+  "api": "plugin_api.py",
+  "display_name": {
+    "zh": "主动提醒",
+    "en": "Proactive"
+  },
+  "description_zh": "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。",
+  "description_en": "Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source.",
+  "dependencies": {
+    "required": [],
+    "optional": [
+      "inkbot-bridge"
+    ]
+  }
 }

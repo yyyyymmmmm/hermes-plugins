@@ -350,7 +350,7 @@ def test_old_answers_are_forgotten():
 def test_the_tools_show_only_once_an_app_draws_the_cards(tmp_path):
     tools = registered(tmp_path)
     assert set(tools) == {"show_products", "order_card"}
-    assert all(t["toolset"] == "hq_shopping" for t in tools.values())
+    assert all(t["toolset"] == "inkbot_shopping" for t in tools.values())
     assert [t["check_fn"]() for t in tools.values()] == [False, False]
     shopping.note_cards(tmp_path)
     assert [t["check_fn"]() for t in tools.values()] == [True, True]
@@ -685,7 +685,7 @@ def test_order_draft_and_travel_cards_work_in_unified_gateway_bot_chat(tmp_path,
     import types
 
     monkeypatch.setenv("INKBOT_PUSH_DATA_DIR", str(tmp_path))
-    spec = importlib.util.spec_from_file_location("hq_push_gateway_cards_test", HERE / "__init__.py")
+    spec = importlib.util.spec_from_file_location("inkbot_push_gateway_cards_test", HERE / "__init__.py")
     addon = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(addon)
 

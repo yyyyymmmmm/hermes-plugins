@@ -1,11 +1,19 @@
 ---
 name: inkbot-outlook-calendar
 description: "查看与增改Outlook日历事件，要查日程或约会议时用。"
+description_en: "View and edit Outlook calendar events."
+version: "0.1.0"
+title_zh: "Outlook日历"
+title_en: "Outlook Calendar"
+detail_zh: "查看与增改 Outlook 日历事件。"
+detail_en: "View and edit Outlook calendar events."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Outlook 日历
+
+连接入口（Composio）：在 Hermes 设置的连接器/MCP 中添加 Composio（tool_router），在 Composio 连接页完成该服务的 OAuth 授权；实际授予的 scope 以 OAuth 同意页为准，本技能需要的 scope 列在技能包 manifest 的 dependencies.oauth_scopes。连接后先用 COMPOSIO_MANAGE_CONNECTIONS 核验对应 toolkit 已连接，再用 COMPOSIO_SEARCH_TOOLS 找真实工具名，不猜工具名与参数。未连接时明说并给上述入口，不索取密码。
+
 
 ## 触发边界
 - 适用：查某天/某周有什么安排、查某个事件详情、新建事件或会议、改时间/地点/标题/说明、删除或取消事件。
@@ -36,7 +44,7 @@ description: "查看与增改Outlook日历事件，要查日程或约会议时�
 
 ## 输出规范
 - 对用户只说人话：不出现工具名、命令、内部标识、原始 JSON。时间一律换算成用户本地时间说，如「明天下午 3 点到 4 点」；全天事件就说日期。
-- 展示某一天的完整安排时，可用 **聊天卡片** 的 `schedule` 卡呈现（字段以该技能为准），不要用 Markdown 拼假日程表。
+- 展示某一天的完整安排时用文字时间表呈现（不存在日程卡片协议），字段以真实返回为准。
 - 汇报时说清查的是哪个账号、哪段时间，不要把「这个范围没查到」说成「你没有安排」。
 
 ## 红线（邀请、取消与不可逆动作，必须先确认）

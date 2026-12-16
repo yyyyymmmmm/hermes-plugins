@@ -1,11 +1,19 @@
 ---
 name: inkbot-google-slides
 description: 用户指定 Google Slides 时，按实际授权读取、新建或修改在线演示，检查导入结果和目标页面。
+description_en: "Read, create or edit Google Slides decks."
+version: "0.1.0"
+title_zh: "Google 幻灯片"
+title_en: "Google Slides"
+detail_zh: "读取、新建或修改 Google 幻灯片。"
+detail_en: "Read, create or edit Google Slides decks."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Google 幻灯片
+
+注意：Composio 目录不含此服务，不能经 Composio 连接；需要该服务自身的授权入口或用户自备凭据填入设置。
+
 
 先检查当前账号支持的演示读取、编辑和导入能力。仅能访问云盘文件时，不推断可以编辑页面元素。查找、移动与共享可按「Google 办公与邮件」的云端硬盘流程处理。只要本地 PPTX 或 PDF 时使用「文件制作与交付」。
 

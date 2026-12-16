@@ -45,7 +45,7 @@ HOTELS_TOOL = "show_hotels"
 TOOLS = (FLIGHTS_TOOL, HOTELS_TOOL)
 SWITCH = "travel.off"
 CARDS = "travel-cards.on"
-TOOLSET = "hq_travel"
+TOOLSET = "inkbot_travel"
 
 # The app's limits (TravelCards.swift): more than these is refused, so the bot picks its best rather than the app
 # dropping the rest unseen.

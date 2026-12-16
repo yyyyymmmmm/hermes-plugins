@@ -1182,7 +1182,7 @@ def page_for(store, goal_id: str, names: dict | None = None) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# The tools (toolset hq_goals): hidden while Tasks or Goals is off
+# The tools (toolset inkbot_goals): hidden while Tasks or Goals is off
 # ---------------------------------------------------------------------------
 
 def _schema(name: str, description: str, properties: dict, required=()) -> dict:
@@ -1360,5 +1360,5 @@ def register_tools(ctx, store_for: Callable, profile: Callable[[], str], notify:
     log.info("inkbot-bridge: goal offers ask before adding")
     for schema, handler, emoji in ((LIST_SCHEMA, handle_list, "🎯"), (OFFER_SCHEMA, handle_offer, "🗳️"),
                                    (UPDATE_SCHEMA, handle_update, "📍"), (NEXT_REVIEW_SCHEMA, handle_next_review, "🗓️")):
-        ctx.register_tool(name=schema["name"], toolset="hq_goals", check_fn=on, schema=schema, handler=handler,
+        ctx.register_tool(name=schema["name"], toolset="inkbot_goals", check_fn=on, schema=schema, handler=handler,
                           description=schema["description"], emoji=emoji)

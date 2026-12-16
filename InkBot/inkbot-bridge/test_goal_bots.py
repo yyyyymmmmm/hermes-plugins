@@ -80,7 +80,7 @@ class FakeCtx:
         self.tools, self.checks, self.toolsets = {}, {}, {}
 
     def register_tool(self, name, toolset, schema, handler, check_fn=None, is_async=False, emoji="", description=""):
-        assert schema["name"] == name and toolset in ("hq_tasks", "hq_goals")
+        assert schema["name"] == name and toolset in ("inkbot_tasks", "inkbot_goals")
         self.tools[name], self.checks[name], self.toolsets[name] = handler, check_fn, toolset
 
 
@@ -447,7 +447,7 @@ def test_goals_off_hides_the_tools_and_drops_the_note(tmp_path):
     w = Wired(tmp_path)
     goal = a_goal(w.store)
     assert all(w.ctx.checks[n]() for n in ("goals_list", "goals_offer", "goals_update", "goals_next_review"))
-    assert {w.ctx.toolsets[n] for n in ("goals_list", "goals_offer", "goals_update", "goals_next_review")} == {"hq_goals"}
+    assert {w.ctx.toolsets[n] for n in ("goals_list", "goals_offer", "goals_update", "goals_next_review")} == {"inkbot_goals"}
     for off in ({"goals": False}, {"enabled": False}):
         w.store.put_settings({"goals": True, "enabled": True})
         w.store.put_settings(off)

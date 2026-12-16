@@ -366,7 +366,7 @@ def register_tool(ctx, data_dir: Callable[[], Path], serves: Callable[[], bool])
         except Exception:
             return False
 
-    ctx.register_tool(name=TOOL, toolset="hq_alerts", check_fn=on, schema=SCHEMA, handler=handle,
+    ctx.register_tool(name=TOOL, toolset="inkbot_alerts", check_fn=on, schema=SCHEMA, handler=handle,
                       description=SCHEMA["description"], emoji="🔔")
     if callable(getattr(ctx, "register_system_prompt_section", None)):
         try:

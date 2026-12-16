@@ -27,7 +27,7 @@ log = logging.getLogger("inkbot-browser")
 
 PROVIDER = "inkbot-browser-use"
 API = "https://api.browser-use.com/api/v4"
-SCHEMA = "hermes-hq-browser.cloud.v1"
+SCHEMA = "inkbot-browser.cloud.v1"
 TIMEOUT_MINUTES = 120   # the longest a browser Hermes forgot to close keeps running (and billing); 240 is their cap
 WINDOW = (1280, 1056)   # the screen; the page gets about 1280 x 800 of it, the size a bot's own Chrome has
 KEY = re.compile(r"^[A-Za-z0-9_\-.]{16,256}$")
@@ -235,7 +235,7 @@ def provider():
             if not made.get("id") or not made.get("cdpUrl"):
                 raise RuntimeError("Browser Use didn’t start a browser. Try again.")
             log.info("inkbot-browser: started a Browser Use browser for %s", bot)
-            return {"session_name": f"hq_{task_id}_{uuid.uuid4().hex[:8]}", "bb_session_id": made["id"],
+            return {"session_name": f"inkbot_{task_id}_{uuid.uuid4().hex[:8]}", "bb_session_id": made["id"],
                     "cdp_url": made["cdpUrl"], "expires_at": made.get("timeoutAt"),
                     "features": {"browser_use": True, "inkbot": True}}
 

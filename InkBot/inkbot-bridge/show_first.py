@@ -32,7 +32,7 @@ PROSE_MIN_CHARS = 40
 MAX_GATEWAY_CONTEXT = 2400
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".tiff", ".bmp"}
 # Pictures the person sent or a cache made, not something the bot drew for them.
-_THEIRS = (".dispatch-attachments", "/attachments/", "/image_cache/", "/images/", "/audio_cache/", "/composer-pastes/")
+_THEIRS = (".inkbot-attachments", "/attachments/", "/image_cache/", "/images/", "/audio_cache/", "/composer-pastes/")
 _SHOWN_MARKS = ("MEDIA:", "::preview")
 # Tools that only inspect tool schemas or render cards/previews directly to the user: running one after the bot
 # already wrote context does not gather unseen findings that would require another explanation before clarify.

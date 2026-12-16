@@ -1,9 +1,21 @@
 {
   "name": "inkbot-screen",
   "label": "屏幕共享 (Screen Sharing)",
-  "description": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手 (InkBot-Screen)。Screen Sharing: let your agent see your screen; the Mac helper (InkBot-Screen) needs its own permission.",
+  "description": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。Screen Sharing: let your agent see your screen; the Mac helper needs its own permission.",
   "version": "0.1.0",
   "icon": "Monitor",
-  "tab": {"hidden": true},
-  "api": "plugin_api.py"
+  "tab": {
+    "hidden": true
+  },
+  "api": "plugin_api.py",
+  "display_name": {
+    "zh": "屏幕共享",
+    "en": "Screen Sharing"
+  },
+  "description_zh": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。",
+  "description_en": "Screen Sharing: let your agent see your screen; the Mac helper needs its own permission.",
+  "dependencies": {
+    "required": [],
+    "optional": []
+  }
 }

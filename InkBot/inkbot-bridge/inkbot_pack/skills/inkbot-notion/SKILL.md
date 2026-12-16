@@ -1,11 +1,19 @@
 ---
 name: inkbot-notion
 description: "搜索、阅读与增改Notion页面和数据库，要查或记Notion内容时用。"
+description_en: "Search, read and edit Notion pages and databases."
+version: "0.1.0"
+title_zh: "Notion笔记"
+title_en: "Notion"
+detail_zh: "搜索、阅读与增改 Notion 页面和数据库。"
+detail_en: "Search, read and edit Notion pages and databases."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Notion 笔记
+
+连接入口（Composio）：在 Hermes 设置的连接器/MCP 中添加 Composio（tool_router），在 Composio 连接页完成该服务的 OAuth 授权；实际授予的 scope 以 OAuth 同意页为准，本技能需要的 scope 列在技能包 manifest 的 dependencies.oauth_scopes。连接后先用 COMPOSIO_MANAGE_CONNECTIONS 核验对应 toolkit 已连接，再用 COMPOSIO_SEARCH_TOOLS 找真实工具名，不猜工具名与参数。未连接时明说并给上述入口，不索取密码。
+
 
 ## 触发边界
 - 适用：在 Notion 里搜页面/数据库、读某个页面全文、查数据库条目、新建页面、改页面内容或属性、往数据库加条目、改条目、发表评论。

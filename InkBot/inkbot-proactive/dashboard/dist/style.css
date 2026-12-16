@@ -1,8 +1,8 @@
 /* inkbot-proactive (Beta): one look for InkBot (iPhone and Mac) and Hermes Desktop.
  *
- * Colours: InkBot's --hq-* first, Hermes Desktop's tokens second, a plain value last.
+ * Colours: InkBot's --inkbot-* first, Hermes Desktop's tokens second, a plain value last.
  * Type: every size is max(Npx, --p-min), so nothing goes under the host's smallest text
- *       (--hq-text-min; the Mac draws the page at 77 %). Boxes you type in are 16px, so iOS
+ *       (--inkbot-text-min; the Mac draws the page at 77 %). Boxes you type in are 16px, so iOS
  *       does not zoom.
  * Width: .inkbot-pro-page is a container. Under 600px it is one column, 600 to 859px one centred
  *        column, from 860px two columns with the tabs in the header. Nothing may scroll sideways
@@ -14,23 +14,23 @@
 
 .inkbot-pro-root,
 .inkbot-pro-scope {
-  --p-bg: var(--hq-bg, var(--background, #000000));
-  --p-card: var(--hq-card, var(--card, #1c1c1e));
-  --p-text: var(--hq-label, var(--foreground, #f5f5f7));
-  --p-text2: var(--hq-label2, var(--muted-foreground, #9a9aa3));
-  --p-text3: var(--hq-label3, var(--muted-foreground, #6e6e76));
-  --p-line: var(--hq-separator, var(--border, rgba(128, 128, 128, 0.22)));
-  --p-fill: var(--hq-fill, var(--muted, rgba(128, 128, 128, 0.14)));
-  --p-tint: var(--hq-tint, var(--primary, #0a84ff));
-  --p-tint-text: var(--hq-tint-text, var(--hq-tint, var(--primary, #0a84ff)));
-  --p-on-tint: var(--hq-on-tint, var(--primary-foreground, #ffffff));
-  --p-red: var(--hq-red, var(--destructive, #ff453a));
-  --p-orange: var(--hq-orange, var(--warning, #ff9f0a));
-  --p-green: var(--hq-green, var(--success, #34c759));
-  --p-seg: var(--hq-segment, var(--background, #ffffff));
-  --p-glass: var(--hq-glass, color-mix(in srgb, var(--p-card) 92%, transparent));
-  --p-glass-edge: var(--hq-glass-edge, var(--p-line));
-  --p-card-border: var(--hq-card-border, 1px solid var(--border, rgba(128, 128, 128, 0.2)));
+  --p-bg: var(--inkbot-bg, var(--background, #000000));
+  --p-card: var(--inkbot-card, var(--card, #1c1c1e));
+  --p-text: var(--inkbot-label, var(--foreground, #f5f5f7));
+  --p-text2: var(--inkbot-label2, var(--muted-foreground, #9a9aa3));
+  --p-text3: var(--inkbot-label3, var(--muted-foreground, #6e6e76));
+  --p-line: var(--inkbot-separator, var(--border, rgba(128, 128, 128, 0.22)));
+  --p-fill: var(--inkbot-fill, var(--muted, rgba(128, 128, 128, 0.14)));
+  --p-tint: var(--inkbot-tint, var(--primary, #0a84ff));
+  --p-tint-text: var(--inkbot-tint-text, var(--inkbot-tint, var(--primary, #0a84ff)));
+  --p-on-tint: var(--inkbot-on-tint, var(--primary-foreground, #ffffff));
+  --p-red: var(--inkbot-red, var(--destructive, #ff453a));
+  --p-orange: var(--inkbot-orange, var(--warning, #ff9f0a));
+  --p-green: var(--inkbot-green, var(--success, #34c759));
+  --p-seg: var(--inkbot-segment, var(--background, #ffffff));
+  --p-glass: var(--inkbot-glass, color-mix(in srgb, var(--p-card) 92%, transparent));
+  --p-glass-edge: var(--inkbot-glass-edge, var(--p-line));
+  --p-card-border: var(--inkbot-card-border, 1px solid var(--border, rgba(128, 128, 128, 0.2)));
 
   --p-tint-soft: color-mix(in srgb, var(--p-tint) 14%, transparent);
   --p-green-soft: color-mix(in srgb, var(--p-green) 16%, transparent);
@@ -39,12 +39,12 @@
   --p-ink-soft: color-mix(in srgb, var(--p-text) 9%, transparent);
   --p-shadow: rgba(0, 0, 0, 0.18);
 
-  --p-radius: var(--hq-radius, var(--radius, 14px));
+  --p-radius: var(--inkbot-radius, var(--radius, 14px));
   --p-r-chip: 999px;
   --p-r-well: 10px;
   --p-pad: 16px;
 
-  --p-min: var(--hq-text-min, 0px);
+  --p-min: var(--inkbot-text-min, 0px);
   --p-s12: max(12px, var(--p-min));
   --p-s13: max(13px, var(--p-min));
   --p-s14: max(14px, var(--p-min));

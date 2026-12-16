@@ -1,11 +1,19 @@
 ---
 name: inkbot-google-tasks
 description: 用户指定 Google Tasks 清单时，按当前连接查看、新建、改期、完成或整理待办事项。
+description_en: "View and organise Google Tasks lists."
+version: "0.1.0"
+title_zh: "Google 任务"
+title_en: "Google Tasks"
+detail_zh: "查看与整理 Google Tasks 清单。"
+detail_en: "View and organise Google Tasks lists."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Google 任务
+
+注意：Composio 目录不含此服务，不能经 Composio 连接；需要该服务自身的授权入口或用户自备凭据填入设置。
+
 
 先核对当前账号和 Google Tasks 工具提供的操作。普通待办、InkBot 预定任务和 Google 日历事件分别处理，不能自动互换。缺少连接或写入能力时可提供待办清单草稿并说明尚未同步，不索取密码或自行安装依赖。
 

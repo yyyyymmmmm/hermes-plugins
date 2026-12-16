@@ -433,7 +433,7 @@ class Session(Shell):
         try:
             self.process.wait(timeout=3)
         except subprocess.TimeoutExpired:  # still going (it ignored the hang-up): reap it whenever it does end
-            threading.Thread(target=self.process.wait, daemon=True, name="hq-terminal-reap").start()
+            threading.Thread(target=self.process.wait, daemon=True, name="inkbot-terminal-reap").start()
 
     def _reaped(self):
         self._finish(self.process.returncode)
@@ -480,8 +480,8 @@ class WinSession(Shell):
         self.waiting = 0  # bytes in it
         self.lock = threading.Lock()
         self.ending = False
-        threading.Thread(target=self._read_loop, daemon=True, name=f"hq-terminal-read-{ident[:8]}").start()
-        threading.Thread(target=self._write_loop, daemon=True, name=f"hq-terminal-write-{ident[:8]}").start()
+        threading.Thread(target=self._read_loop, daemon=True, name=f"inkbot-terminal-read-{ident[:8]}").start()
+        threading.Thread(target=self._write_loop, daemon=True, name=f"inkbot-terminal-write-{ident[:8]}").start()
         log.info("inkbot-bridge: terminal %s started %s (pid %s)", ident[:8], self.shell, self.process.pid)
 
     def _alive(self) -> bool:

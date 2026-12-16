@@ -4,6 +4,18 @@
   "description": "浏览器：让智能体开网页，你可以实时查看和接管。Browser: let your agent open web pages; watch live and take over.",
   "version": "0.1.0",
   "icon": "Globe",
-  "tab": {"hidden": true},
-  "api": "plugin_api.py"
+  "tab": {
+    "hidden": true
+  },
+  "api": "plugin_api.py",
+  "display_name": {
+    "zh": "浏览器",
+    "en": "Browser"
+  },
+  "description_zh": "浏览器：让智能体开网页，你可以实时查看和接管。",
+  "description_en": "Browser: let your agent open web pages; watch live and take over.",
+  "dependencies": {
+    "required": [],
+    "optional": []
+  }
 }

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-_spec = importlib.util.spec_from_file_location("hq_plugin_updates_test", Path(__file__).parent / "plugin_updates.py")
+_spec = importlib.util.spec_from_file_location("inkbot_plugin_updates_test", Path(__file__).parent / "plugin_updates.py")
 updates = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(updates)
 

@@ -4,7 +4,7 @@ Forked from [the MIT-licensed upstream plugin](https://github.com/mrcharlesiv/he
 
 The inherited scheduler tests assume US Central time. Run the Python suite with `TZ=America/Chicago` and a temporary home. The running plugin follows the configured local timezone.
 
-> **Beta, off by default.** While it is off, nothing is added to your chats, the bot has none of its tools, its scheduled jobs are removed, and no checks run.
+> **0.1.0, off by default.** While it is off, nothing is added to your chats, the bot has none of its tools, its scheduled jobs are removed, and no checks run.
 
 Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you.
 

@@ -37,8 +37,8 @@ import sqlite3
 import time
 from pathlib import Path
 
-PROFILES_SCHEMA = "hermes-hq-browser.chrome-profiles.v1"
-CHOICE_SCHEMA = "hermes-hq-browser.choice.v1"
+PROFILES_SCHEMA = "inkbot-browser.chrome-profiles.v1"
+CHOICE_SCHEMA = "inkbot-browser.choice.v1"
 NO_ACCESS = ("Your Mac is blocking Hermes from reading Chrome's profiles. On the Mac, open System Settings › Privacy & "
              "Security › Full Disk Access, add Hermes's Python, then quit and reopen Hermes.")
 PROFILE_MODES = ("own", "copy")

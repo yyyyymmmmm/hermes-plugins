@@ -1104,5 +1104,5 @@ def register_tool(ctx, store_for: Callable, profile: Callable[[], str]) -> None:
         except Exception:
             return False
 
-    ctx.register_tool(name="tasks_ideas", toolset="hq_tasks", check_fn=on, schema=SCHEMA, handler=handle,
+    ctx.register_tool(name="tasks_ideas", toolset="inkbot_tasks", check_fn=on, schema=SCHEMA, handler=handle,
                       description=SCHEMA["description"], emoji="💡")

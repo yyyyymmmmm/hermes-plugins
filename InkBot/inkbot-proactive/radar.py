@@ -1,7 +1,7 @@
 """In-turn proactivity radar: open-loop capture, repetition detection, and compact prompt context.
 
 All extraction here is 100% deterministic (zero extra LLM calls per turn) and tightly bounded
-so turning Proactivity (Beta) on adds minimal latency and minimal context tokens.
+so turning Proactive on adds minimal latency and minimal context tokens.
 """
 from __future__ import annotations
 

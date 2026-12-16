@@ -3,8 +3,16 @@ version: "0.1.0"
 manifest_version: 2
 kind: standalone
 label: "屏幕共享 (Screen Sharing)"
-description: "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手 (InkBot-Screen)。Screen Sharing: let your agent see your screen; the Mac helper (InkBot-Screen) needs its own permission."
+display_name:
+  zh: "屏幕共享"
+  en: "Screen Sharing"
+description: "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。Screen Sharing: let your agent see your screen; the Mac helper needs its own permission."
+description_zh: "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。"
+description_en: "Screen Sharing: let your agent see your screen; the Mac helper needs its own permission."
+requires_hermes: ">=0.22"
+dependencies:
+  required: []
+  optional: []
 author: InkBot
-requires_hermes: ">=0.21.5"
 provides_tools: []
 provides_hooks: []

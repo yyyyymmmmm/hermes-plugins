@@ -1,9 +1,14 @@
 ---
 name: inkbot-opentable
 description: 在OpenTable查餐厅空位并订位、改期、取消，点名订餐厅时用。
+description_en: "Find restaurant availability; book, change or cancel."
+version: "0.1.0"
+title_zh: "餐厅订位"
+title_en: "Restaurant Reservations (OpenTable)"
+detail_zh: "查餐厅空位并订位、改期、取消。"
+detail_en: "Find restaurant availability; book, change or cancel."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # 餐厅订位（OpenTable）
 
@@ -14,7 +19,7 @@ description: 在OpenTable查餐厅空位并订位、改期、取消，点名订�
 
 ## 依赖与开通条件
 - **Hermes 没有 OpenTable 官方连接器**。默认路径：浏览器打开 OpenTable 官网或餐厅自己的官方订位链接完成查位与订位（规范见预订总台 `references/browser-booking.md`）。
-- 用户自接了第三方订位 MCP 时优先走接口，并按其返回的确认状态为准。
+- 注意：Composio 目录不含此服务，不能经 Composio 连接；需要该服务自身的授权入口或用户自备凭据填入设置。 已连接的订位服务按其返回的确认状态为准；未连接时走餐厅官网。
 - 订位需要的姓名、邮箱、电话从用户已授权的资料取，缺的在结账时才问；不让用户在对话里发支付卡信息——遇到需要绑卡/订金/预付的时段，留在官网结账面内处理。
 
 ## 执行流程
@@ -42,3 +47,7 @@ description: 在OpenTable查餐厅空位并订位、改期、取消，点名订�
 - [ ] 成功只以平台明确确认为准，存疑未自动重提
 - [ ] 最终回复只有一个管理链接且在最后一行
 - [ ] 特殊要求只含用户给过的内容
+
+## 确认单轨
+
+订位确认只有一个轨道：提交前把餐厅、时间、人数与取消政策一次核对清楚，经用户确认后只提交一次；状态不明先查询订位状态，绝不重复提交。付款类预订走 order_card：用户点 Pay 后助手才提交。

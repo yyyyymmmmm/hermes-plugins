@@ -10,12 +10,12 @@
 <title>{{TITLE}}</title>
 <style>
   /* The app hands the page the person's theme (--card, --foreground, --muted-foreground, --accent, --border); the
-     second value is used anywhere else (a browser, a shared copy). --hq-radius: the look's card corners. Room at the
+     second value is used anywhere else (a browser, a shared copy). --inkbot-radius: the look's card corners. Room at the
      bottom for the app's floating status note. */
   :root {
     --ink: var(--foreground, #1c1c1e); --ink2: var(--muted-foreground, rgba(60,60,67,.75));
     --tint: var(--accent, #0a84ff); --line: var(--border, rgba(60,60,67,.18)); --box: var(--card, #fff);
-    --page: #f2f2f7; --green: #1c8038; --orange: #c75300; --radius: var(--hq-radius, 16px);
+    --page: #f2f2f7; --green: #1c8038; --orange: #c75300; --radius: var(--inkbot-radius, 16px);
   }
   @media (prefers-color-scheme: dark) {
     :root { --ink: var(--foreground, #f2f2f7); --ink2: var(--muted-foreground, rgba(235,235,245,.7));

@@ -188,7 +188,7 @@ def alerting(kind: str, prompt):
 # One login moved out of the person's own vault (0.9.59, onepassword_allow.move_finish). The app answers the login
 # card with ``MOVED`` in place of a login: nothing is typed or saved here, the login now sits in the password
 # manager's vault the bots read. The tool is then told so, in place of "the user chose not to save".
-MOVED = "\x1dhermes-hq:moved"
+MOVED = "\x1dinkbot:moved"
 MOVED_NEXT = ("The person just moved this site's login into the password manager vault you can read. Call "
               "browser_vault action=list, find the login for this site (its handle starts with op:), and call "
               "browser_vault action=fill with that handle.")
