@@ -1,0 +1,61 @@
+name: inkbot-bridge
+version: "0.9.102"
+manifest_version: 2
+kind: standalone
+description: "InkBot 移动互联，提供任务与目标、会话状态、设备协作和可选的加密推送。"
+label: InkBot-Bridge
+author: InkBot
+provides_tools:
+  - device_contacts_search
+  - device_location
+  - device_reminders
+  - device_calendar
+  - device_alarms
+  - device_photos
+  - device_health
+  - device_motion
+  - device_music
+  - device_draft
+  - device_request_result
+  - tasks_list
+  - tasks_add
+  - tasks_update
+  - tasks_offer
+  - tasks_next_prep
+  - tasks_ideas
+  - goals_list
+  - goals_offer
+  - goals_update
+  - goals_next_review
+  - draft_message
+  - show_products
+  - order_card
+  - show_flights
+  - show_hotels
+  - ask_to_act
+  - notify_message
+provides_hooks:
+  - pre_approval_request
+  - post_approval_response
+  - pre_tool_call
+  - on_human_input_request
+  - on_human_input_resolved
+  - pre_llm_call
+  - post_api_request
+  - on_interim_message
+  - post_llm_call
+  - transform_llm_output
+  - transform_tool_result
+  - on_session_end
+optional_env:
+  - name: INKBOT_APNS_KEY_PATH
+    description: "Direct APNs signing key (.p8) path on the gateway"
+  - name: INKBOT_APNS_KEY_ID
+    description: "Direct APNs key ID"
+  - name: INKBOT_APNS_TEAM_ID
+    description: "Apple Developer team ID"
+  - name: INKBOT_PUSH_RELAY_URL
+    description: "Optional private HTTPS relay. Disable delivery with off. No default relay."
+  - name: INKBOT_PUSH_RELAY_KEY
+    description: "Bearer token for your private relay"
+    password: true

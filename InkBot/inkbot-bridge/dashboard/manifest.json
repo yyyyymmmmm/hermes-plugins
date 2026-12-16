@@ -1,0 +1,11 @@
+{
+  "name": "inkbot-bridge",
+  "label": "InkBot-Bridge",
+  "description": "InkBot 移动互联",
+  "version": "0.9.102",
+  "icon": "Smartphone",
+  "tab": {
+    "hidden": true
+  },
+  "api": "plugin_api.py"
+}

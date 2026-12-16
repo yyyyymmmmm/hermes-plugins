@@ -1,0 +1,49 @@
+{
+  "about": "Common source invariants for Hermes 77a799e and the newer terminal-placement router. scripts/repin-hermes.mjs checks every line; adapter.py additionally validates the two supported DesktopStatus and profile-socket routing layouts at runtime.",
+  "pin": "77a799e2f9c70d07ab909fd29133f2dd38ef94f6",
+  "files": {
+    "tools/bot_desktop/runtime.py": [
+      "def is_supported_host() -> bool:",
+      "def install_command() -> Optional[str]:",
+      "def ensure_started_for_tool() -> None:",
+      "def stop_if_idle() -> bool:",
+      "def rfb_socket_path() -> Optional[Path]:",
+      "def status(profile: Optional[str] = None) -> DesktopStatus:",
+      "def _profile_name() -> str:",
+      "def start(*, wait_seconds: float = 15.0) -> DesktopStatus:",
+      "def stop() -> bool:",
+      "    profile: str\n    supported: bool\n    installed: bool\n    missing: list[str]\n    running: bool\n    pid: Optional[int]\n    display: Optional[str]\n    socket: Optional[str]\n    geometry: str\n    install_command: Optional[str]\n    browser: Optional[str]"
+    ],
+    "tools/bot_desktop/thumbnail.py": [
+      "def thumbnail_data_url(max_size: tuple[int, int] = THUMB_MAX, quality: int = 72) -> Optional[str]:"
+    ],
+    "tools/bot_desktop/lease.py": [
+      "def _path(profile_key: Optional[str]) -> Path:",
+      "def _transition(profile_key: Optional[str], mutate: Callable[[Lease], bool]) -> Lease:",
+      "def _notify(key: str, lease: Lease) -> None:",
+      "    _notify(key, lease)",
+      "def _read(path: Path) -> Lease:",
+      "def _write(path: Path, lease: Lease) -> None:",
+      "class _locked:"
+    ],
+    "tui_gateway/methods_display.py": [
+      "from tools.bot_desktop import runtime as _bd_runtime",
+      "_bd_runtime.rfb_socket_path() is None",
+      "from tools.bot_desktop.thumbnail import thumbnail_data_url"
+    ],
+    "hermes_cli/web_routers/display.py": [
+      "/ \"bot-desktop\" / \"rfb.sock\"",
+      "RfbClientFilter(_may_send_input)",
+      "if key != profile_key:"
+    ],
+    "tui_gateway/contracts/display.py": [
+      "class DisplayStatus(Result):"
+    ],
+    "tui_gateway/rpc_dispatch.py": [
+      "if normalized[1] not in _LONG_HANDLERS:"
+    ],
+    "tui_gateway/server.py": [
+      "_LONG_HANDLERS = frozenset({"
+    ]
+  }
+}

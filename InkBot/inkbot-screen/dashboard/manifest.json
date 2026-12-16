@@ -1,0 +1,9 @@
+{
+  "name": "inkbot-screen",
+  "label": "InkBot-Screen",
+  "description": "Bot Screen backend for a macOS gateway (the InkBot-Screen helper)",
+  "version": "1.0.0",
+  "icon": "Monitor",
+  "tab": {"hidden": true},
+  "api": "plugin_api.py"
+}

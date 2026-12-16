@@ -1,0 +1,1045 @@
+"""An enabled bot can have a Chrome of its own, which a person can watch and take over from InkBot.
+
+The dashboard (``hermes serve``, one per machine) runs ``Supervisor``; a bot's agent process calls ``ensure`` before
+a browser call when its Chrome is down, so a bot never waits on the dashboard.
+
+- **A Chrome per bot.** A bot whose browser isn't set up some other way gets a headless Chrome of its own on a
+  loopback port, with its profile in ``<bot home>/chrome-debug`` (the folder Hermes' own ``/browser connect``
+  uses, so sign-ins stay between turns and restarts), and ``browser.cdp_url`` pointing at it. A bot already
+  connected to a local Chrome (``/browser connect``) keeps it. The supervisor starts each Chrome, restarts one
+  that exits, and ends and restarts one whose DevTools port stops answering (frozen).
+- **On demand (opt-in).** With ``INKBOT_BROWSER_ON_DEMAND=1`` the supervisor still gives each bot its port, its
+  ``browser.cdp_url`` and its profile folder, but starts no Chrome: a bot's Chrome starts when the bot browses (``ensure``)
+  and is stopped, status ``sleeping``, once nobody has used it for ``INKBOT_BROWSER_IDLE_MINUTES`` (default 15). A
+  browser call stamps the bot's state under its lock before it runs, and the stop checks that stamp again under the
+  same lock, so a call and a stop can't cross. One that exits or freezes is not restarted either; the bot's next
+  browser call starts a fresh one.
+- **Bots that share a Chrome get one each.** A cloned bot copies its source's ``browser.cdp_url``; the bot whose
+  Chrome it is keeps the port and the copy gets its own.
+- **Left alone:** ``use_real_profile``, a remote or fixed-id ``cdp_url``, Camofox, a profile that disabled the plugin,
+  and a bot whose ``cdp_url`` the person removed after the plugin set it (removing it is how to opt a bot out).
+
+State: ``<hermes root>/inkbot-browser/chromes/<profile>.json`` (owner-only), written by whoever last acted.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import logging
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # Windows: one supervisor is still kept by the dashboard being one process
+    fcntl = None
+
+log = logging.getLogger("inkbot-browser")
+
+PLUGIN = "inkbot-browser"
+FIRST_PORT, LAST_PORT = 9222, 9421
+PASS_EVERY = 10.0       # seconds between supervisor passes
+PROBE_TIMEOUT = 5.0     # a Chrome that takes longer than this to answer /json/version missed a probe
+MISSES = 4              # missed probes in a row before a Chrome is called frozen and restarted (about a minute)
+START_GRACE = 30.0      # a Chrome this young is still starting
+READY_WAIT = 15.0       # ensure() waits this long for a Chrome it started
+MAX_BACKOFF = 300.0
+IDLE_MINUTES = 15.0     # on-demand mode: a Chrome nobody has used for this long is stopped (it sleeps until the bot browses)
+# On macOS a headless Chrome that has run for many hours freezes on the first real keystroke (its main thread stalls in
+# AppKit's key handling, waiting on the window server); a fresh one types fine. So a bot's Chrome is started afresh
+# once it is this old, or older than the Chrome installed on disk, but only while nobody uses it (tabs.py brings its
+# pages back; sign-ins live in the profile).
+# Refreshes are spread out (REFRESH_SPACING apart: a burst of ten Chrome launches inside the gateway's process slowed
+# its chats), a bot must have left its browser alone REFRESH_IDLE first (a bot in a long turn may come back to it), and
+# a Chrome nobody has used since the dashboard started waits REFRESH_UNUSED (restarting it hourly bought nothing).
+REFRESH_AGE = 3600.0
+REFRESH_IDLE = 1200.0
+REFRESH_UNUSED = 4 * 3600.0
+REFRESH_SPACING = 180.0
+WINDOW = "1280,800"
+# A first install gives no bot a Chrome for this long: on a hosted Hermes, InkBot says so within seconds of the
+# restart (it is watching for the plugin), and a Chrome started and a ``cdp_url`` written before that would only have to
+# be taken back.
+HOSTED_HOLD = 60.0
+CLOUD_PROVIDER = "inkbot-browser-use"  # cloud.PROVIDER
+LOCAL = re.compile(r"^(?:http|ws)://(?:127\.0\.0\.1|localhost|\[::1\]):(\d{2,5})/?$")
+LOOPBACK_FIXED = re.compile(r"^ws://(?:127\.0\.0\.1|localhost|\[::1\]):\d+/devtools/browser/")  # one browser, by id
+SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+# Chrome's own password manager pops a native "Save password?" bubble a headless Chrome can't show, and has stalled
+# bot Chromes: a bot's Chrome starts with it off. Sign-ins still stay (cookies).
+SEEDED_PREFERENCES = {
+    "credentials_enable_service": False, "credentials_enable_autosignin": False,
+    "profile": {"password_manager_enabled": False}, "browser": {"has_seen_welcome_page": True},
+}
+
+
+# ---------------------------------------------------------------------------------------------- profiles & config
+
+def setting(name: str, default: str = "") -> str:
+    return os.environ.get("INKBOT_BROWSER_" + name, "").strip() or default
+
+
+def on_demand() -> bool:
+    """``INKBOT_BROWSER_ON_DEMAND=1``: a bot's Chrome runs only while the bot (or a person) uses it. Off by default:
+    the supervisor then keeps every bot's Chrome running, as it always has."""
+    return setting("ON_DEMAND").lower() in ("1", "true", "yes", "on")
+
+
+def idle_limit() -> float:
+    """Seconds an on-demand Chrome may sit unused before it is stopped (``INKBOT_BROWSER_IDLE_MINUTES``, default 15;
+    0 never stops one for being idle)."""
+    try:
+        minutes = float(setting("IDLE_MINUTES", str(IDLE_MINUTES)))
+    except ValueError:
+        minutes = IDLE_MINUTES
+    if minutes < 0 or minutes != minutes:  # negative or NaN
+        minutes = IDLE_MINUTES
+    return minutes * 60.0 if minutes else float("inf")
+
+
+def state_home(root: Path) -> Path:
+    """``<hermes root>/inkbot-browser``."""
+    key = "inkbot_browser_spool"
+    if key not in sys.modules:
+        path = Path(__file__).with_name("spool.py")
+        spec = importlib.util.spec_from_file_location(key, path)
+        module = importlib.util.module_from_spec(spec)
+        stat = path.stat()
+        module._loaded_stamp = (stat.st_mtime_ns, stat.st_size)  # as the plugin's loaders stamp it
+        sys.modules[key] = module
+        spec.loader.exec_module(module)
+    return sys.modules[key].home(root)
+
+
+def hermes_root() -> Path:
+    from hermes_constants import get_default_hermes_root
+    return Path(get_default_hermes_root())
+
+
+# A hosted Hermes (Hermes Cloud, which Nous runs): its bots browse in the cloud browser Hermes sets up there, and the
+# machine is small. So this plugin starts no Chrome on it and writes no ``cdp_url``; a bot only changes when the person
+# chooses Browser Use Cloud for it in InkBot (cloud.py), and goes back to Hermes' own browser when they undo that.
+# Known from ``INKBOT_BROWSER_HOSTED`` (1 or 0), else a marker the dashboard writes once a request reaches it under
+# a Hermes Cloud address or InkBot says so (dashboard/plugin_api.py).
+HOSTED_HOST = ".agents.nousresearch.com"
+
+
+def hosted_marker(root: Path) -> Path:
+    return state_home(root) / "hosted"
+
+
+def hosted(root: Path | None = None) -> bool:
+    forced = setting("HOSTED")
+    if forced in ("0", "1"):
+        return forced == "1"
+    try:
+        return hosted_marker(root or hermes_root()).is_file()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def set_hosted(root: Path, on: bool = True) -> bool:
+    """Remember that this Hermes is hosted. True when that is news."""
+    marker = hosted_marker(root)
+    if marker.is_file() == on:
+        return False
+    if on:
+        marker.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        marker.write_text("1\n")
+    else:
+        marker.unlink(missing_ok=True)
+    return True
+
+
+def profiles(root: Path) -> list[tuple[str, Path]]:
+    """Every bot on this machine: the main profile, then each named profile Hermes itself would list."""
+    homes = [("default", root)]
+    try:
+        from hermes_cli.profiles import _iter_named_profile_dirs
+        named = list(_iter_named_profile_dirs())
+    except Exception:  # noqa: BLE001 - an older or newer Hermes: profiles with a config.yaml
+        named = [config.parent for config in sorted((root / "profiles").glob("*/config.yaml"))]
+    return homes + [(home.name, home) for home in named if SAFE_NAME.match(home.name)]
+
+
+def read_config(home: Path) -> dict:
+    path = home / "config.yaml"
+    try:
+        from hermes_cli.config import read_user_config_raw
+        return read_user_config_raw(path) or {}
+    except ImportError:
+        pass
+    try:
+        import yaml
+        value = yaml.safe_load(path.read_text()) if path.exists() else {}
+        return value if isinstance(value, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def write_config(home: Path, change) -> None:
+    """Apply ``change(config)`` to a profile's config.yaml through Hermes' own comment-keeping writer."""
+    path = home / "config.yaml"
+    try:
+        from hermes_cli import config as hermes_config
+    except ImportError:
+        hermes_config = None
+    if hermes_config is not None and hasattr(hermes_config, "atomic_config_write"):
+        with getattr(hermes_config, "_CONFIG_LOCK", threading.RLock()):
+            config = read_config(home)
+            change(config)
+            hermes_config.atomic_config_write(path, config)
+        return
+    import yaml
+    config = read_config(home)
+    change(config)
+    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    temp.write_text(yaml.safe_dump(config, sort_keys=False))
+    os.replace(temp, path)
+
+
+def browser_settings(config: dict) -> dict:
+    value = config.get("browser")
+    return value if isinstance(value, dict) else {}
+
+
+def plugin_lists(config: dict) -> tuple[list | None, list]:
+    section = config.get("plugins") if isinstance(config.get("plugins"), dict) else {}
+    enabled = section.get("enabled")
+    disabled = section.get("disabled")
+    return (enabled if isinstance(enabled, list) else None), (disabled if isinstance(disabled, list) else [])
+
+
+def port_of(url) -> int | None:
+    found = LOCAL.match(str(url or "").strip())
+    port = int(found.group(1)) if found else 0
+    return port if 0 < port < 65536 else None
+
+
+def loopback_port(url) -> int | None:
+    """The port of any loopback address (a fixed-id one too): a port some bot already points at."""
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(str(url or "").strip())
+        return parts.port if parts.hostname in ("127.0.0.1", "localhost", "::1") else None
+    except ValueError:
+        return None
+
+
+def local_url(port: int) -> str:
+    return f"http://127.0.0.1:{port}"
+
+
+# ---------------------------------------------------------------------------------------------- state files
+
+def state_folder(root: Path) -> Path:
+    path = state_home(root) / "chromes"
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return path
+
+
+def read_state(root: Path, profile: str) -> dict:
+    try:
+        value = json.loads((state_folder(root) / f"{profile}.json").read_text())
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def update_state(root: Path, profile: str, changes: dict) -> dict:
+    """Merges ``changes`` into a bot's state under its lock, re-reading it first: the supervisor's pass holds a snapshot
+    taken before choice.py (the phone) may have changed the same file, and must not write that snapshot back."""
+    with Locked(state_folder(root) / f"{profile}.lock"):
+        state = {**read_state(root, profile), **changes}
+        write_state(root, profile, state)
+        return state
+
+
+def write_state(root: Path, profile: str, value: dict) -> None:
+    path = state_folder(root) / f"{profile}.json"
+    temp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w") as file:
+        json.dump(value, file, separators=(",", ":"))
+    os.replace(temp, path)
+
+
+class Locked:
+    """An exclusive lock on a file, across processes. ``acquired`` is False when ``wait`` is off and it is taken."""
+
+    def __init__(self, path: Path, wait: bool = True):
+        self.path, self.wait, self.file, self.acquired = path, wait, None, False
+
+    def __enter__(self):
+        self.file = open(self.path, "a")  # noqa: SIM115
+        if fcntl is None:
+            self.acquired = True
+            return self
+        try:
+            fcntl.flock(self.file, fcntl.LOCK_EX | (0 if self.wait else fcntl.LOCK_NB))
+            self.acquired = True
+        except OSError:
+            self.acquired = False
+        return self
+
+    def __exit__(self, *_):
+        if self.acquired and fcntl is not None:
+            fcntl.flock(self.file, fcntl.LOCK_UN)
+        self.file.close()
+
+
+def skip_reason(config: dict, state: dict) -> str | None:
+    """Why this plugin leaves a bot's browser alone, from its config and state file (``plan``'s checks, in its order;
+    choice.py reads the same): ``off`` (the plugin is disabled in that profile), ``real_profile`` (Hermes' own
+    ``browser.use_real_profile``), ``fixed`` / ``remote`` (a ``cdp_url`` naming one browser by id, or another
+    computer's), ``released`` (the plugin set ``cdp_url`` and the person removed it), ``cloud`` (Browser Use Cloud, chosen
+    in InkBot), ``camofox``, ``hosted`` (a hosted Hermes: the bot keeps the browser Hermes gives it there). None: the
+    plugin runs it."""
+    settings = browser_settings(config)
+    enabled, disabled = plugin_lists(config)
+    url = str(settings.get("cdp_url") or "").strip()
+    if PLUGIN in disabled or PLUGIN not in (enabled or []):
+        return "off"
+    if hosted():
+        return "cloud" if not url and str(settings.get("cloud_provider") or "").lower() == CLOUD_PROVIDER else "hosted"
+    if settings.get("use_real_profile") is True:
+        return "real_profile"
+    if url and port_of(url) is None:
+        return "fixed" if LOOPBACK_FIXED.match(url) else "remote"
+    if not url and str(settings.get("cloud_provider") or "").lower() == CLOUD_PROVIDER:
+        return "cloud"  # Browser Use Cloud, chosen in InkBot (cloud.py)
+    if not url and state.get("url"):
+        return "released"  # the plugin set cdp_url and the person removed it
+    if not url and str(settings.get("cloud_provider") or "").lower() == "camofox":
+        return "camofox"
+    return None
+
+
+def browser_turned_off(config: dict) -> bool:
+    """The bot's browser tools are switched off in Hermes (``agent.disabled_toolsets`` names ``browser``; Hermes reads
+    a single name there as a one-item list)."""
+    agent = config.get("agent") if isinstance(config.get("agent"), dict) else {}
+    names = agent.get("disabled_toolsets")
+    names = [names] if isinstance(names, str) else names if isinstance(names, list) else []
+    return any(str(name).strip().lower() == "browser" for name in names)
+
+
+def plan(bots: list[dict], states: dict, owners: dict, in_use) -> dict:
+    """Decide each bot's browser. ``bots``: ``{profile, config}``; ``states``: profile -> state file; ``owners``:
+    port -> the ``--user-data-dir`` of the Chrome on it; ``in_use(port)``: something else listens there.
+
+    Returns profile -> ``{"manage": port, "url", "write": bool}`` or ``{"skip": reason}``."""
+    decisions, claimed, wanted = {}, {}, []
+    referenced = {loopback_port(browser_settings(b["config"]).get("cdp_url")) for b in bots} - {None}
+    referenced |= {s.get("port") for s in states.values() if isinstance(s.get("port"), int)}
+
+    def priority(bot):
+        port = port_of(browser_settings(bot["config"]).get("cdp_url"))
+        state = states.get(bot["profile"]) or {}
+        mine = bool(port) and (state.get("port") == port or owners.get(port) == str(Path(bot["home"]) / "chrome-debug"))
+        return (0 if mine else 1, 0 if bot["profile"] == "default" else 1, bot["profile"])
+
+    for bot in sorted(bots, key=priority):
+        profile, settings = bot["profile"], browser_settings(bot["config"])
+        url = str(settings.get("cdp_url") or "").strip()
+        reason = skip_reason(bot["config"], states.get(profile) or {})
+        if reason:
+            decisions[profile] = {"skip": reason}
+        elif url and port_of(url) not in claimed:
+            claimed[port_of(url)] = profile
+            decisions[profile] = {"manage": port_of(url), "url": url, "write": False}
+        else:
+            wanted.append(profile)  # no browser of its own yet, or a copy of another bot's
+    port = FIRST_PORT
+    for profile in wanted:
+        while port <= LAST_PORT and (port in claimed or port in referenced or in_use(port)):
+            port += 1
+        if port > LAST_PORT:
+            decisions[profile] = {"skip": "no_port"}
+            continue
+        claimed[port] = profile
+        decisions[profile] = {"manage": port, "url": local_url(port), "write": True}
+    return decisions
+
+
+def release(home: Path, url: str) -> bool:
+    """A hosted Hermes: take back the ``cdp_url`` this plugin wrote, so the bot is on Hermes' own browser again. Only
+    while the config still names that address. True when it was taken back."""
+    done = []
+
+    def change(config):
+        settings = config.get("browser")
+        if isinstance(settings, dict) and str(settings.get("cdp_url") or "").strip() == url:
+            settings.pop("cdp_url", None)
+            if not settings:
+                config.pop("browser", None)
+            done.append(True)
+    if str(browser_settings(read_config(home)).get("cdp_url") or "").strip() != url:
+        return False
+    write_config(home, change)
+    return bool(done)
+
+
+def point_at(home: Path, url: str) -> None:
+    def change(config):
+        settings = config.get("browser")
+        if not isinstance(settings, dict):
+            settings = config["browser"] = {}
+        settings["cdp_url"] = url
+    write_config(home, change)
+
+
+# ---------------------------------------------------------------------------------------------- Chrome itself
+
+def chrome_binary() -> str | None:
+    """Google Chrome (or Chromium, Brave, Edge) where Hermes' own ``/browser connect`` looks, else Playwright's."""
+    override = setting("CHROME")
+    if override and os.access(override, os.X_OK):
+        return override
+    system = platform.system()
+    try:
+        from hermes_cli.browser_connect import get_chrome_debug_candidates
+        found = get_chrome_debug_candidates(system)
+    except Exception:  # noqa: BLE001
+        found = [p for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                             "/Applications/Chromium.app/Contents/MacOS/Chromium",
+                             shutil.which("google-chrome") or "", shutil.which("chromium") or "",
+                             shutil.which("chromium-browser") or "") if p and os.path.isfile(p)]
+    if found:
+        return found[0]
+    caches = [Path.home() / "Library/Caches/ms-playwright", Path.home() / ".cache/ms-playwright",
+              Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or "/nonexistent")]
+    patterns = ("chromium-*/chrome-mac*/*.app/Contents/MacOS/*", "chromium-*/chrome-linux*/chrome")
+    for cache in caches:
+        for pattern in patterns:
+            for path in sorted(cache.glob(pattern), reverse=True):
+                if os.access(path, os.X_OK):
+                    return str(path)
+    return None
+
+
+_versions: dict = {}
+_installed: dict = {}
+
+
+def installed_version() -> str | None:
+    """The version of the Chrome on disk (it updates itself while bot Chromes keep running the old one)."""
+    binary = chrome_binary()
+    if not binary:
+        return None
+    try:
+        stamp = os.stat(binary).st_mtime
+        app = Path(binary).parents[2]
+        stamp = max(stamp, os.stat(app / "Contents" / "Info.plist").st_mtime) if (app / "Contents").is_dir() else stamp
+    except OSError:
+        return None
+    if _installed.get(binary, (None, None))[0] != stamp:
+        try:
+            out = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=10).stdout
+            _installed[binary] = (stamp, re.search(r"(\d+\.\d+\.\d+\.\d+)", out).group(1))
+        except Exception:  # noqa: BLE001
+            return None
+    return _installed[binary][1]
+
+
+def running_version(port: int) -> str | None:
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                f"{local_url(port)}/json/version", timeout=3) as response:  # noqa: S310 - loopback only
+            found = re.search(r"(\d+\.\d+\.\d+\.\d+)", json.loads(response.read(65536)).get("Browser") or "")
+        return found.group(1) if found else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def user_agent(binary: str) -> str:
+    """A desktop Chrome's user agent: headless Chrome names itself ``HeadlessChrome``, which many sites refuse."""
+    major = _versions.get(binary)
+    if major is None:
+        try:
+            out = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=10).stdout
+            major = re.search(r"(\d+)\.\d+", out).group(1)
+        except Exception:  # noqa: BLE001
+            major = "140"
+        _versions[binary] = major
+    system = platform.system()
+    device = {"Darwin": "Macintosh; Intel Mac OS X 10_15_7", "Windows": "Windows NT 10.0; Win64; x64"}.get(system, "X11; Linux x86_64")
+    return f"Mozilla/5.0 ({device}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 Safari/537.36"
+
+
+def answers(port: int, timeout: float = PROBE_TIMEOUT) -> bool:
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                f"{local_url(port)}/json/version", timeout=timeout) as response:  # noqa: S310 - loopback only
+            return 200 <= response.status < 300 and b"webSocketDebuggerUrl" in response.read(65536)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def listening(port: int) -> bool:
+    for host in ("127.0.0.1", "::1"):
+        try:
+            with socket.create_connection((host, port), timeout=0.5):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def chrome_processes() -> list[tuple[int, str, int | None]]:
+    """``(pid, --user-data-dir, --remote-debugging-port)`` of every running Chrome browser process."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    found = []
+    try:
+        processes = list(psutil.process_iter())
+    except Exception:  # noqa: BLE001
+        return []
+    for process in processes:
+        try:  # macOS can refuse one process's arguments with a bare PermissionError: skip that one, not the pass
+            arguments = process.cmdline() or []
+        except Exception:  # noqa: BLE001
+            continue
+        if not arguments or any(a.startswith("--type=") for a in arguments):
+            continue
+        folder = next((a.split("=", 1)[1] for a in arguments if a.startswith("--user-data-dir=")), None)
+        port = next((a.split("=", 1)[1] for a in arguments if a.startswith("--remote-debugging-port=")), None)
+        if folder:
+            found.append((process.pid, str(Path(folder).expanduser()), int(port) if port and port.isdigit() else None))
+    return found
+
+
+def seed(folder: Path) -> None:
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    preferences = folder / "Default" / "Preferences"
+    if not preferences.exists():
+        preferences.parent.mkdir(mode=0o700, exist_ok=True)
+        preferences.write_text(json.dumps(SEEDED_PREFERENCES))
+    # A copied profile folder (a clone) can carry Chrome's lock from the Chrome it came from; this folder has no
+    # Chrome now (checked by the caller), so the lock is stale and would make the new Chrome hand off and quit.
+    for name in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+        try:
+            (folder / name).unlink()
+        except OSError:
+            pass
+
+
+_children: list = []
+
+
+def reap() -> None:
+    _children[:] = [child for child in _children if child.poll() is None]
+
+
+# A bot's Chrome shown as a normal window ("normal", choice.py) keeps painting and running its timers while other windows
+# cover it (the phone's live view is Chrome's screencast, which a backgrounded window stops sending).
+NORMAL_WINDOW_FLAGS = ("--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
+                       "--disable-background-timer-throttling")
+
+
+def launch_arguments(binary: str, folder: Path, port: int, window: str = "hidden", copied: bool = False) -> list[str]:
+    """``hidden`` (the default): headless Chrome with a desktop user agent. ``normal``: an ordinary Chrome window (no
+    headless switches, its own user agent and client hints), kept painting while covered. It is the Chrome binary
+    started directly with the bot's own ``--user-data-dir`` (its own instance, so links the person clicks elsewhere keep
+    opening in their own Chrome); macOS may bring its first window forward once when it starts. A copy of the person's
+    profile (``copied``) never syncs: it would act as another device on their Google account."""
+    arguments = [] if window == "normal" else ["--headless=new"]
+    arguments += [f"--remote-debugging-port={port}", "--remote-debugging-address=127.0.0.1",
+                  f"--user-data-dir={folder}", "--no-first-run", "--no-default-browser-check", f"--window-size={WINDOW}"]
+    if window == "normal":
+        arguments += list(NORMAL_WINDOW_FLAGS)
+    else:
+        arguments.append(f"--user-agent={user_agent(binary)}")
+    if copied:
+        # A copy of the person's profile: never syncs (it would act as another device on their Google account) and
+        # runs no extensions (theirs aren't copied; some would act on their accounts).
+        arguments += ["--disable-sync", "--disable-extensions"]
+    if platform.system() == "Linux":
+        arguments.append("--disable-dev-shm-usage")
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            arguments.append("--no-sandbox")
+    arguments.append("about:blank")
+    return arguments
+
+
+def launch(home: Path, port: int, binary: str, window: str = "hidden", copied: bool = False) -> int:
+    folder = home / "chrome-debug"
+    seed(folder)
+    stderr = folder / "launch-stderr.log"
+    try:
+        if stderr.stat().st_size > 1_000_000:
+            stderr.unlink()
+    except OSError:
+        pass
+    arguments = [binary, *launch_arguments(binary, folder, port, window, copied)]
+    with open(stderr, "ab") as errors:
+        child = subprocess.Popen(arguments, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=errors,  # noqa: S603
+                                 start_new_session=True, close_fds=True)
+    _children.append(child)
+    return child.pid
+
+
+def _still_running(pid: int) -> bool:
+    """True while ``pid`` is a live process. A zombie has already exited (and flushed), so it does not count."""
+    try:
+        import psutil
+        process = psutil.Process(pid)
+        return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def close_politely(port: int) -> bool:
+    """Ask a Chrome that still answers to exit itself.
+
+    ``end`` only signals the process. On a busy machine that signal can land before Chrome has committed its
+    profile (cookies stay in an unflushed journal and the next start comes up signed out). A Chrome that is idle,
+    not frozen, can still take ``Browser.close`` and write the profile first. Any failure leaves ``end`` to do it.
+    """
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                f"{local_url(port)}/json/version", timeout=2) as response:  # noqa: S310 - loopback only
+            endpoint = json.loads(response.read(65536)).get("webSocketDebuggerUrl")
+        if not isinstance(endpoint, str) or not endpoint.startswith(("ws://127.0.0.1:", "ws://localhost:", "ws://[::1]:")):
+            return False
+        import asyncio
+        import websockets
+
+        async def once() -> None:
+            async with websockets.connect(endpoint, open_timeout=2, close_timeout=1, max_size=1 << 20,
+                                           proxy=None) as socket:
+                await socket.send(json.dumps({"id": 1, "method": "Browser.close"}))
+                try:
+                    await asyncio.wait_for(socket.recv(), 2)
+                except Exception:  # noqa: BLE001 - the process exiting closes the socket, which is success
+                    pass
+
+        asyncio.run(once())
+        return True
+    except Exception:  # noqa: BLE001 - a Chrome that will not close is ended by the caller
+        return False
+
+
+def _serves(pid: int, folder: str, port: int) -> bool:
+    """Is ``pid`` the Chrome this plugin started on ``folder`` and ``port``? ``Browser.close`` goes to whatever answers
+    on the port, so it is only sent once the port is known to be this Chrome's."""
+    try:
+        import psutil
+        arguments = psutil.Process(pid).cmdline()
+    except Exception:  # noqa: BLE001
+        return False
+    return f"--user-data-dir={folder}" in arguments and f"--remote-debugging-port={port}" in arguments
+
+
+def end_politely(port: int | None, pid: int, folder: str) -> None:
+    """Ask Chrome to write its profile and exit, then signal it if it is still running.
+
+    A signalled Chrome also leaves its code-signing clone behind: on macOS each launch copies the app bundle into
+    ``$TMPDIR/../X/com.google.Chrome.code_sign_clone/`` and only a Chrome that exits by itself removes it (measured on
+    Chrome 158: SIGTERM and SIGKILL each left the clone, ``Browser.close`` removed it). Every stop of a Chrome that still
+    answers comes through here for that reason; only a frozen one is signalled straight away."""
+    if isinstance(port, int) and _serves(pid, folder, port) and close_politely(port):
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and _still_running(pid):
+            time.sleep(0.05)
+    end(pid, folder)
+
+
+def end(pid: int, folder: str) -> None:
+    """End a Chrome this plugin runs for a bot (checked: its ``--user-data-dir`` is the bot's folder)."""
+    try:
+        import psutil
+        process = psutil.Process(pid)
+        if f"--user-data-dir={folder}" not in process.cmdline():
+            return
+        process.terminate()
+        try:
+            process.wait(5)
+        except psutil.TimeoutExpired:
+            process.kill()
+    except Exception:  # noqa: BLE001
+        pass
+    reap()
+
+
+def sample(pid: int, port: int, root: Path) -> None:
+    """What a frozen Chrome was stuck on, for a later look (macOS; newest five kept)."""
+    if platform.system() != "Darwin" or not os.path.exists("/usr/bin/sample"):
+        return
+    folder = state_home(root) / "freezes"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        subprocess.run(["/usr/bin/sample", str(pid), "3", "-mayDie", "-file",
+                        str(folder / f"port{port}-{time.strftime('%Y%m%d-%H%M%S')}.txt")],
+                       capture_output=True, timeout=30)
+    except Exception:  # noqa: BLE001
+        return
+    for old in sorted(folder.glob("port*.txt"), key=lambda p: p.stat().st_mtime)[:-5]:
+        old.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------------------------- one bot's Chrome
+
+def start(root: Path, profile: str, home: Path, port: int, url: str, now: float | None = None) -> dict:
+    """Start a bot's Chrome unless it already runs (another process may have just started it). Under the bot's lock;
+    returns its state."""
+    now = time.time() if now is None else now
+    folder = str(home / "chrome-debug")
+    with Locked(state_folder(root) / f"{profile}.lock"):
+        state = {**read_state(root, profile), "profile": profile, "port": port, "url": url, "folder": folder}
+        if answers(port, 2.0):
+            return state
+        running = [pid for pid, data, _ in chrome_processes() if data == folder]
+        if running:  # still starting, or frozen: the supervisor's probes decide
+            state.setdefault("pid", running[0])
+            return state
+        if listening(port):
+            state.update(status="port_taken", error=f"Something else is using port {port}.")
+            write_state(root, profile, state)
+            return state
+        binary = chrome_binary()
+        if not binary:
+            state.update(status="no_chrome", error="No Chrome or Chromium found on this computer.")
+            write_state(root, profile, state)
+            return state
+        window = "normal" if state.get("window") == "normal" else "hidden"
+        state.update(pid=launch(home, port, binary, window, bool(state.get("source"))), binary=binary, launched_at=now,
+                     status="starting", error=None)
+        write_state(root, profile, state)
+        log.info("inkbot-browser: started %s's Chrome on port %d", profile, port)
+        return state
+
+
+def starting_grace(state: dict, now: float) -> bool:
+    """A Chrome this plugin has only just launched (its process may not be listed yet). Not ``port_taken``, not asleep."""
+    return state.get("status") == "starting" and now - float(state.get("launched_at") or 0) < START_GRACE
+
+
+def claim_window() -> float:
+    """How long a call's stamp keeps the Chrome.
+
+    At least ``START_GRACE``. A short idle limit must not expire the stamp before the dashboard has published the
+    call (its busy flag, a watch, a hold, an ask). Idle shutdown turned off (``IDLE_MINUTES=0``) does not pin a
+    Chrome forever: the stamp only covers that same gap, and an old unused Chrome can still be stopped.
+    """
+    limit = idle_limit()
+    if limit == float("inf"):
+        return START_GRACE
+    return max(limit, START_GRACE)
+
+
+def call_claimed(state: dict, now: float) -> bool:
+    """A browser call has stamped this bot (``note_call``) inside ``claim_window``."""
+    try:
+        at = float(state.get("activity_at") or 0)
+    except (TypeError, ValueError):
+        return False
+    return at > 0 and now - at < claim_window()
+
+
+def note_call(profile: str, url: str) -> None:
+    """Claim the bot's managed on-demand Chrome under the same lock that guards idle shutdown.
+
+    The supervisor records the mode in shared state because agent processes can have a different environment.
+    """
+    root = hermes_root()
+    if not read_state(root, profile).get("on_demand"):
+        return
+    with Locked(state_folder(root) / f"{profile}.lock"):
+        state = read_state(root, profile)
+        if (state.get("on_demand") and state.get("url") == url
+                and state.get("status") not in ("external", "released", "cloud")):
+            write_state(root, profile, {**state, "activity_at": time.time()})
+
+
+def ensure(profile: str, home: Path, url: str) -> bool:
+    """Agent side, before a browser call: make sure this bot's own Chrome runs. Only for a Chrome this plugin runs for
+    the bot (its state file names this URL). Returns True once it answers."""
+    port = port_of(url)
+    if port is None or answers(port, 1.0):
+        return bool(port)
+    if setting("OWN_CHROME") != "1":
+        return False
+    root = hermes_root()
+    state = read_state(root, profile)
+    if state.get("url") != url or state.get("status") in ("external", "released"):
+        return False
+    start(root, profile, home, port, url)
+    deadline = time.time() + READY_WAIT
+    while time.time() < deadline:
+        if answers(port, 1.0):
+            return True
+        time.sleep(0.25)
+    return False
+
+
+# ---------------------------------------------------------------------------------------------- the supervisor
+
+class Supervisor:
+    """One per machine (a lock file decides which dashboard process). Each pass: decide each bot's
+    Chrome, write any ``cdp_url`` that changed, start Chromes that aren't running, restart frozen ones."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.misses: dict[str, int] = {}
+        self.failures: dict[str, int] = {}
+        self.next_try: dict[str, float] = {}
+        self.launched: dict[str, bool] = {}
+        self.answered: dict[str, bool] = {}
+        self.statuses: dict[str, dict] = {}
+        self.thread = None
+        self.lock = None
+        self.idle_for = None  # profile -> seconds nobody has used its browser (0 while in use); set by the dashboard
+        self.refreshed_at = 0.0  # when a Chrome was last started afresh (one at a time, REFRESH_SPACING apart)
+        self.hold_until = 0.0    # no bot is given a Chrome before this (begin: a first install waits a minute)
+
+    after_pass = None  # a callable run after each pass, set by the dashboard
+
+    def pass_once(self, now: float | None = None) -> dict:
+        now = time.time() if now is None else now
+        reap()
+        bots, statuses = [], {}
+        for profile, home in profiles(self.root):
+            try:
+                bots.append({"profile": profile, "home": home, "config": read_config(home)})
+            except Exception:  # noqa: BLE001 - a config.yaml with a typo: that bot waits until it is fixed
+                statuses[profile] = {"profile": profile, "status": "config_error"}
+        # Every bot's state, a config_error one's too: its port stays its own.
+        states = {name: read_state(self.root, name) for name in [b["profile"] for b in bots] + list(statuses)}
+        processes = chrome_processes()
+        owners = {port: data for _, data, port in processes if port}
+        decisions = plan(bots, states, owners, listening)
+        for bot in bots:
+            profile, home = bot["profile"], Path(bot["home"])
+            try:
+                statuses[profile] = self.keep(profile, home, decisions.get(profile) or {"skip": "off"}, states[profile],
+                                              processes, now)
+            except Exception:  # noqa: BLE001
+                log.warning("inkbot-browser: %s's Chrome check failed", profile, exc_info=True)
+                statuses[profile] = {"profile": profile, "status": "error"}
+        # A bot that is gone (deleted profile): end the Chrome this plugin ran for it.
+        for path in state_folder(self.root).glob("*.json"):
+            profile = path.stem
+            if profile not in statuses:
+                state = read_state(self.root, profile)
+                if state.get("pid") and state.get("folder") and state.get("status") != "external":
+                    end_politely(state.get("port"), int(state["pid"]), state["folder"])
+                path.unlink(missing_ok=True)
+                path.with_suffix(".lock").unlink(missing_ok=True)
+                log.info("inkbot-browser: %s is gone; ended its Chrome", profile)
+        self.statuses = statuses
+        return statuses
+
+    def keep(self, profile: str, home: Path, decision: dict, state: dict, processes, now: float) -> dict:
+        if "skip" in decision:
+            reason = decision["skip"]
+            if reason == "hosted":
+                return self.leave_hosted(profile, home, state)
+            if reason in ("released", "cloud") and state.get("status") != reason:
+                if state.get("pid") and state.get("folder"):
+                    end_politely(state.get("port"), int(state["pid"]), state["folder"])
+                state = update_state(self.root, profile, {"status": reason, "pid": None})
+                log.info("inkbot-browser: %s's own Chrome is off (%s)", profile,
+                         "it browses in Browser Use Cloud" if reason == "cloud" else "its cdp_url was removed")
+            return {"profile": profile, "status": reason}
+        port, url = decision["manage"], decision["url"]
+        folder = str(home / "chrome-debug")
+        on_demand_mode = on_demand()
+        if decision["write"]:
+            if not chrome_binary():  # nothing to point it at: the bot keeps the browser it has until there is one
+                return {"profile": profile, "status": "no_chrome", "error": "No Chrome or Chromium found on this computer."}
+            if now < self.hold_until:  # a first install: InkBot may be about to say this Hermes is hosted
+                return {"profile": profile, "status": "starting"}
+            point_at(home, url)
+            log.info("inkbot-browser: %s now browses in its own Chrome (%s)", profile, url)
+        if state.get("url") != url or state.get("port") != port or state.get("folder") != folder:
+            state = update_state(self.root, profile, {"profile": profile, "port": port, "url": url, "folder": folder,
+                                                       "status": "starting", "on_demand": on_demand_mode})
+        elif bool(state.get("on_demand")) != on_demand_mode:
+            state = update_state(self.root, profile, {"on_demand": on_demand_mode})
+        mine = [pid for pid, data, p in processes if data == folder and p == port]
+        for pid, data, other in processes:
+            if data == folder and other != port and state.get("status") != "external":
+                end_politely(other, pid, folder)  # the bot moved to another port: its Chrome follows
+        if answers(port):
+            self.misses[profile], self.failures[profile], self.answered[profile] = 0, 0, True
+            owner = next((data for _, data, p in processes if p == port), None)
+            status = "ready" if owner in (None, folder) else "external"
+            if state.get("status") != status or (mine and state.get("pid") != mine[0]):
+                state = update_state(self.root, profile, {"status": status, "pid": mine[0] if mine else state.get("pid"),
+                                                           "error": None})
+            if status == "ready" and mine and on_demand_mode and self.unused(profile):
+                return self.sleep(profile, port, mine[0], folder, now)
+            if status == "ready" and mine and self.stale(profile, mine[0], port, now):
+                with Locked(state_folder(self.root) / f"{profile}.lock"):
+                    fresh = read_state(self.root, profile)
+                    checked_at = time.time()
+                    if (call_claimed(fresh, checked_at) or starting_grace(fresh, checked_at)
+                            or self.idle_seconds(profile) < REFRESH_IDLE):
+                        return {"profile": profile, "status": "ready", "port": port}
+                    end_politely(port, mine[0], folder)
+                if on_demand_mode:  # an old Chrome nobody uses: the bot's next browser call starts a fresh one
+                    return self.sleep(profile, port, now=now)
+                result = start(self.root, profile, home, port, url, now)
+                return {"profile": profile, "status": result.get("status") or "starting", "port": port}
+            return {"profile": profile, "status": status, "port": port}
+        if mine:
+            if now - float(state.get("launched_at") or 0) < START_GRACE:
+                return {"profile": profile, "status": "starting", "port": port}
+            self.misses[profile] = self.misses.get(profile, 0) + 1
+            if self.misses[profile] < MISSES:
+                return {"profile": profile, "status": "not_responding", "port": port}
+            log.warning("inkbot-browser: %s's Chrome (port %d) stopped answering; %s", profile, port,
+                        "ending it (the bot's next browser call starts a fresh one)" if on_demand_mode else "restarting it")
+            sample(mine[0], port, self.root)
+            end(mine[0], folder)
+            self.misses[profile] = 0
+        elif listening(port) and not answers(port, 1.0):
+            with Locked(state_folder(self.root) / f"{profile}.lock"):
+                fresh = read_state(self.root, profile)
+                if starting_grace(fresh, now):
+                    # This pass's process list was taken before the call's Chrome appeared. The port is its port.
+                    outcome = {"profile": profile, "status": "starting", "port": port}
+                else:
+                    fresh.update(status="port_taken", error=f"Something else is using port {port}.")
+                    write_state(self.root, profile, fresh)
+                    outcome = {"profile": profile, "status": "port_taken", "port": port, "error": fresh["error"]}
+            return outcome
+        if on_demand_mode:
+            # Nothing is running and nothing is wanted yet: only a bot's browser call (``ensure``) starts this Chrome.
+            # ``sleep`` leaves a start that landed after this pass listed its processes.
+            return self.sleep(profile, port, now=now)
+        if now < self.next_try.get(profile, 0):
+            return {"profile": profile, "status": state.get("status") or "starting", "port": port, "error": state.get("error")}
+        # Back off only from a Chrome that keeps quitting before it ever answers (a bad flag, a broken install); one
+        # that ran and then died or froze comes straight back.
+        failed = self.launched.get(profile) and not self.answered.get(profile)
+        self.failures[profile] = self.failures.get(profile, 0) + 1 if failed else 0
+        self.next_try[profile] = now + min(MAX_BACKOFF, 15.0 * 2 ** self.failures[profile]) if failed else 0
+        self.launched[profile], self.answered[profile] = True, False
+        result = start(self.root, profile, home, port, url, now)
+        return {"profile": profile, "status": result.get("status") or "starting", "port": port, "error": result.get("error")}
+
+    def idle_seconds(self, profile: str) -> float:
+        """Treat a missing or unreadable idle clock as activity."""
+        try:
+            return self.idle_for(profile) if self.idle_for is not None else 0.0
+        except Exception:  # noqa: BLE001
+            return 0.0
+
+    def unused(self, profile: str) -> bool:
+        """Has this bot's Chrome reached its on-demand idle limit?"""
+        limit = idle_limit()
+        return limit != float("inf") and self.idle_seconds(profile) >= limit
+
+    def sleep(self, profile: str, port: int, pid: int | None = None, folder: str | None = None,
+              now: float | None = None) -> dict:
+        """On-demand mode: this bot's Chrome isn't running (``pid`` and ``folder``: end it first, if it is still idle).
+
+        The port, address and profile folder stay as they are, so the bot's next browser call starts it again with its
+        sign-ins. Held under the profile lock together with the second idle check: ``note_call`` writes under that
+        same lock, so a call that has already started is not the one this stop ends."""
+        now = time.time() if now is None else now
+        with Locked(state_folder(self.root) / f"{profile}.lock"):
+            fresh = read_state(self.root, profile)
+            if pid and folder:
+                if call_claimed(fresh, now) or starting_grace(fresh, now) or not self.unused(profile):
+                    return {"profile": profile, "status": "ready", "port": port}
+                current = fresh.get("pid")
+                if current not in (None, pid) and fresh.get("status") in ("starting", "ready"):
+                    return {"profile": profile, "status": fresh.get("status") or "starting", "port": port}
+                log.info("inkbot-browser: %s's Chrome has been idle; stopping it until the bot browses again", profile)
+                end_politely(port, pid, folder)
+            elif fresh.get("status") in ("no_chrome", "port_taken"):
+                return {"profile": profile, "status": fresh["status"], "port": port, "error": fresh.get("error")}
+            elif starting_grace(fresh, now):
+                return {"profile": profile, "status": "starting", "port": port}
+            self.misses[profile] = 0
+            if fresh.get("status") != "sleeping" or fresh.get("pid") is not None:
+                write_state(self.root, profile, {**fresh, "status": "sleeping", "pid": None, "error": None})
+            return {"profile": profile, "status": "sleeping", "port": port}
+
+    def leave_hosted(self, profile: str, home: Path, state: dict) -> dict:
+        """A hosted Hermes: no Chrome for this bot. One this plugin started before it knew (and the ``cdp_url`` it wrote)
+        is taken back, once."""
+        if state.get("status") != "hosted":
+            if state.get("pid") and state.get("folder") and state.get("status") != "external":
+                end_politely(state.get("port"), int(state["pid"]), state["folder"])
+            if port_of(state.get("url")) and release(home, state["url"]):
+                log.info("inkbot-browser: %s is back on Hermes' own browser (a hosted Hermes)", profile)
+            write_state(self.root, profile, {"profile": profile, "status": "hosted"})
+        return {"profile": profile, "status": "hosted"}
+
+    def stale(self, profile: str, pid: int, port: int, now: float) -> bool:
+        """Time to start this bot's Chrome afresh: old (or older than the installed Chrome) and unused for a while."""
+        if self.idle_for is None:
+            return False
+        try:
+            import psutil
+            age = now - psutil.Process(pid).create_time()
+        except Exception:  # noqa: BLE001
+            return False
+        if now - self.refreshed_at < REFRESH_SPACING:
+            return False  # one at a time, spread out
+        outdated = installed_version() not in (None, running_version(port))
+        if age < REFRESH_AGE and not outdated:
+            return False
+        idle = self.idle_seconds(profile)
+        if idle < REFRESH_IDLE or (idle == float("inf") and age < REFRESH_UNUSED and not outdated):
+            return False
+        self.refreshed_at = now
+        log.info("inkbot-browser: starting %s's Chrome afresh (%s, %s)", profile,
+                 "a newer Chrome is installed" if outdated else f"running {age / 3600:.1f} h",
+                 "never used since the dashboard started" if idle == float("inf") else f"unused for {idle / 60:.0f} min")
+        return True
+
+    def run(self) -> None:
+        while True:
+            try:
+                self.pass_once()
+            except Exception:  # noqa: BLE001 - the supervisor outlives any one bad pass
+                log.warning("inkbot-browser: supervisor pass failed", exc_info=True)
+            try:
+                if self.after_pass is not None:
+                    self.after_pass()  # Browser Use Cloud for all bots: a new bot joins (dashboard/plugin_api.py)
+            except Exception:  # noqa: BLE001
+                log.warning("inkbot-browser: after-pass step failed", exc_info=True)
+            time.sleep(PASS_EVERY)
+
+    def begin(self) -> bool:
+        """Start supervising unless another process on this machine already does."""
+        self.lock = Locked(state_folder(self.root) / "supervisor.lock", wait=False).__enter__()
+        if not self.lock.acquired:
+            self.lock.__exit__()
+            self.lock = None
+            return False
+        try:  # a first install (no bot has a Chrome from this plugin yet): see HOSTED_HOLD
+            if not any(state_folder(self.root).glob("*.json")) and not hosted(self.root):
+                self.hold_until = time.time() + HOSTED_HOLD
+        except Exception:  # noqa: BLE001
+            pass
+        self.thread = threading.Thread(target=self.run, name="inkbot-browser-chromes", daemon=True)
+        self.thread.start()
+        return True
+
+
+def statuses(root: Path) -> list[dict]:
+    """Each bot's browser as the state files tell it (for a dashboard process that isn't the supervisor)."""
+    found = []
+    for profile, _ in profiles(root):
+        state = read_state(root, profile)
+        found.append({"profile": profile, "status": state.get("status") or "unknown", "port": state.get("port"),
+                      "error": state.get("error")})
+    return found

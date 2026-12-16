@@ -1,0 +1,188 @@
+name: inkbot-proactive
+version: "0.8.0-beta.4"
+manifest_version: 2
+kind: standalone
+label: "InkBot-Proactive"
+description: "Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you. It reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses."
+author: InkBot
+license: MIT
+requires_hermes: ">=0.22"
+tags: [beta, proactivity, open-loops, check-ins, dashboard]
+provides_tools:
+  - proactive_task_deck
+  - proactive_loop_resolve
+  - proactive_cli_read
+  - proactive_radar_alert
+  - proactive_not_this
+provides_hooks:
+  - pre_llm_call
+  - post_llm_call
+  - pre_tool_call
+  - on_session_end
+config_schema:
+  enabled:
+    type: bool
+    default: false
+    label: "Turn on Proactivity (Beta)"
+    description: "Off by default. While it is off nothing is added to chats, the bot has no Proactivity tools, and no checks run."
+  autonomy_mode:
+    type: str
+    default: "prep"
+    choices: ["observe", "prep", "full"]
+    label: "Speak up"
+    description: "prep = Speak Up on (recommended): check-ins, heads-ups and extra nudges are posted. observe = Speak Up off: keeping track quietly, nothing is posted until you turn Speak Up back on. full = Speak Up on, and Put Overdue Items First (an overdue item is marked Time-sensitive and comes first; never during quiet hours)."
+  morning_checkin:
+    type: bool
+    default: true
+    label: "Morning check-in"
+    description: "Once each morning, on active days, it posts a check-in in this bot's chat: three things at most, with the work already done. At most once a day, even if you move the time later."
+  checkin_time:
+    type: str
+    default: "08:00"
+    label: "Morning check-in time (HH:MM)"
+    description: "Local time for the morning check-in, on the clock Hermes is set to."
+  checkin_days:
+    type: str
+    default: "daily"
+    choices: ["daily", "weekdays"]
+    label: "Active days"
+    description: "Every day or weekdays only. The one rule for the morning and midday check-ins, daytime heads-ups, and the night-before heads-up (which runs on evenings before an active day)."
+  midday_checkin:
+    type: bool
+    default: false
+    label: "Midday check-in"
+    description: "Optional midday check-in on active days. It stays quiet when nothing changed since the morning and nothing is due within 4 hours."
+  midday_time:
+    type: str
+    default: "13:00"
+    label: "Midday check-in time (HH:MM)"
+    description: "Local time for the midday check-in."
+  evening_lookahead:
+    type: bool
+    default: true
+    label: "Night-before heads-up"
+    description: "A quiet evening look at tomorrow morning's travel, weather and early plans. It speaks up only when something needs a heads-up tonight, at most once an evening (its own allowance, apart from extra nudges). With Read Mail and Calendar Directly off it only looks when something it already knows about (an open item, task or trip it is watching) is early tomorrow, so otherwise no model starts."
+  evening_time:
+    type: str
+    default: "20:30"
+    label: "Night-before heads-up time (HH:MM)"
+    description: "Local time for the night-before heads-up."
+  live_radar_hours:
+    type: int
+    default: 0
+    choices: [0, 2, 3, 4]
+    label: "Daytime heads-ups (hours)"
+    description: "A quiet read-only look across your connected apps every 2, 3 or 4 waking hours on active days (0 = off). It stays quiet unless something urgent arrived, and is paused until tomorrow once today's extra nudges are used."
+  daily_message_budget:
+    type: int
+    default: 1
+    label: "Extra nudges a day"
+    description: "Beyond scheduled check-ins: messages it may post on its own between them (an urgent nudge, or a daytime heads-up), counted from local midnight on the Hermes clock. The night-before heads-up has its own allowance of one."
+  quiet_start:
+    type: str
+    default: "22:00"
+    label: "Quiet hours start (HH:MM)"
+    description: "During quiet hours extra nudges wait until they end, heads-ups are skipped, and the hourly scan uses no model. A check-in set inside quiet hours still posts at its time."
+  quiet_end:
+    type: str
+    default: "08:00"
+    label: "Quiet hours end (HH:MM)"
+    description: "When quiet hours end."
+  finds_go_to:
+    type: str
+    default: "chat"
+    choices: ["chat", "ideas", "page"]
+    label: "Where it tells you"
+    description: "chat = in this bot's chat (recommended). ideas = finds go to Tasks › Ideas in the InkBot app. page = Only on the Proactivity page: nothing is posted in chat, not even check-ins. A place that is not there falls back to the next one."
+  scout_tools_enabled:
+    type: bool
+    default: true
+    label: "Read connected apps (read-only)"
+    description: "Lets check-ins and heads-ups read this bot's connected calendar, mail, Slack, Notion and docs, strictly read-only, so what it raises cites real dates and documents."
+  watch_all_bots:
+    type: bool
+    default: true
+    label: "Main bot reads your other bots"
+    description: "On the main bot, check-ins also read what your other bots reported that you have not answered, and their tasks waiting on you (read-only), so you hear it once. Name bots under Advanced to read only those."
+  focus_note:
+    type: str
+    default: ""
+    label: "Watch for"
+    description: "In your own words, what this bot should look out for."
+  skip_note:
+    type: str
+    default: ""
+    label: "Leave alone"
+    description: "In your own words, what this bot should never bring up."
+  paused_until:
+    type: str
+    default: ""
+    advanced: true
+    label: "Paused until"
+    description: "Empty when it is not paused. Until this date and time (ISO, with offset) no check-in, heads-up or nudge is posted; it keeps track quietly. Pause Until Tomorrow in the app, or /proactivity pause, sets it to the next midnight on the Hermes clock."
+  morning_all_clear:
+    type: bool
+    default: true
+    advanced: true
+    label: "Say so on a quiet morning"
+    description: "When nothing needs you, the morning check-in says so in one line, naming what it really read. Off: a quiet morning passes in silence. Check In Now always answers."
+  cli_read_enabled:
+    type: bool
+    default: false
+    advanced: true
+    label: "Read mail and calendar directly"
+    description: "Off by default. Lets check-ins and heads-ups run read-only command-line tools (gh, gws, spark) through proactive_cli_read, to read mail and calendar ahead of time. No shell, and nothing that writes."
+  watch_bots:
+    type: list
+    default: []
+    advanced: true
+    label: "Only these other bots"
+    description: "Optional list of other bot profile names. When set, check-ins read only these bots' recent chats and tasks waiting on you."
+  idle_sweep_enabled:
+    type: bool
+    default: true
+    advanced: true
+    label: "Scan chats every hour"
+    description: "Reads new messages in your private chats (including Bot Chat) to keep open items current. It posts nothing itself, except an extra nudge (see Extra Nudges a Day) when something urgent can't wait for the next check-in."
+  allow_llm_in_sweep:
+    type: bool
+    default: true
+    advanced: true
+    label: "Let the hourly scan use a small model"
+    description: "Off: fixed rules only, at no model cost."
+  scan_recent_chats:
+    type: bool
+    default: true
+    advanced: true
+    label: "Read your recent 1:1 chats"
+    description: "Reads new human messages in your private chats with this bot (including Bot Chat). Never reads group chats, scheduled jobs, or helper agents."
+  scan_lookback_hours:
+    type: int
+    default: 72
+    advanced: true
+    label: "First scan looks back (hours)"
+    description: "On the first scan, how far back to read."
+  in_turn_enabled:
+    type: bool
+    default: true
+    advanced: true
+    label: "Go one step further in chats"
+    description: "Encourages the bot to do the one obvious read-only check in your reply instead of only suggesting it."
+  max_context_loops:
+    type: int
+    default: 3
+    advanced: true
+    label: "Open items mentioned per message"
+    description: "The most open items added to an ordinary chat turn."
+  stale_waiting_days:
+    type: int
+    default: 3
+    advanced: true
+    label: "Days before something counts as gone quiet"
+    description: "Days a waiting-on item sits with no news before the next check-in may raise it."
+  pattern_detection_enabled:
+    type: bool
+    default: false
+    advanced: true
+    label: "Notice repeated requests"
+    description: "Suggests turning repeated multi-step requests into a skill or scheduled job."

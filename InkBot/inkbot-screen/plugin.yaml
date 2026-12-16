@@ -1,0 +1,10 @@
+name: inkbot-screen
+version: "1.0.0"
+manifest_version: 2
+kind: standalone
+label: InkBot-Screen
+description: "Mac screen sharing for InkBot. Requires a signed helper and local permission. Control is optional."
+author: InkBot
+requires_hermes: ">=0.21.5"
+provides_tools: []
+provides_hooks: []

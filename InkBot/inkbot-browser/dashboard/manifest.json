@@ -1,0 +1,9 @@
+{
+  "name": "inkbot-browser",
+  "label": "InkBot-Browser",
+  "description": "Watch and take over a bot's browser from InkBot",
+  "version": "3.13.1",
+  "icon": "Globe",
+  "tab": {"hidden": true},
+  "api": "plugin_api.py"
+}
