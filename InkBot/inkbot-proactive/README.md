@@ -1,4 +1,4 @@
-# InkBot-Proactive
+# 主动提醒 (Proactive)
 
 Forked from [the MIT-licensed upstream plugin](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-proactive). See [LICENSE](LICENSE). This build uses the plugin ID `inkbot-proactive`. The paired optional task plugin is `inkbot-bridge`.
 
@@ -10,7 +10,7 @@ Proactivity lets your bot keep an eye on what you’ve left open (replies you ow
 
 Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses.
 
-Open InkBot-Proactive in the Hermes dashboard to manage this extension. Leave the original extension disabled while using InkBot-Proactive, as both provide the same tool names. Settings and history are stored separately. No existing account is migrated.
+Open 主动提醒 (Proactive) in the Hermes dashboard to manage this extension. Leave the original extension disabled while using it, as both provide the same tool names. Settings and history are stored separately. No existing account is migrated.
 
 What changed from release to release is in [CHANGELOG.md](CHANGELOG.md).
 

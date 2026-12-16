@@ -2,13 +2,13 @@ name: inkbot-bridge
 version: "0.1.0"
 manifest_version: 2
 kind: standalone
-label: InkBot-Bridge
+label: "手机互联 (Mobile Link)"
 display_name:
   zh: "手机互联"
   en: "Mobile Link"
-description: "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。 / InkBot Mobile Link: tasks and goals, session state, device collaboration and optional encrypted push."
-description_zh: "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。"
-description_en: "InkBot Mobile Link: tasks and goals, session state, device collaboration and optional encrypted push."
+description: "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment."
+description_zh: "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。"
+description_en: "Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment."
 requires_hermes: ">=0.22"
 dependencies:
   required: []

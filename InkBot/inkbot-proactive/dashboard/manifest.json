@@ -1,7 +1,7 @@
 {
   "name": "inkbot-proactive",
-  "label": "InkBot-Proactive",
-  "description": "主动提醒：留意你未回复、临近截止和行程等未完事项，只读检查并在聊天中提醒；默认关闭，按来源逐项开启。 / Proactive: keeps an eye on open loops such as replies you owe, deadlines and trips, checks read-only and tells you in chat; off by default, opt in per source.",
+  "label": "主动提醒 (Proactive)",
+  "description": "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source.",
   "icon": "Sparkles",
   "version": "0.1.0",
   "tab": {
@@ -15,8 +15,8 @@
     "zh": "主动提醒",
     "en": "Proactive"
   },
-  "description_zh": "主动提醒：留意你未回复、临近截止和行程等未完事项，只读检查并在聊天中提醒；默认关闭，按来源逐项开启。",
-  "description_en": "Proactive: keeps an eye on open loops such as replies you owe, deadlines and trips, checks read-only and tells you in chat; off by default, opt in per source.",
+  "description_zh": "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。",
+  "description_en": "Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source.",
   "dependencies": {
     "required": [],
     "optional": [

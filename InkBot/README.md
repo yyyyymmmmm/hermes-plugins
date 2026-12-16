@@ -4,10 +4,10 @@
 
 | 显示名称 | 后台 ID | 功能 | 查看位置 |
 | --- | --- | --- | --- |
-| [手机互联 Mobile Link](inkbot-bridge/README.md) | `inkbot-bridge` | 共享任务、目标、会话状态、设备协作和可选推送 | 插件管理，状态接口 `/api/plugins/inkbot-bridge/status` |
-| [主动提醒 Proactive](inkbot-proactive/README.md) | `inkbot-proactive` | 主动提醒、待跟进事项和简报 | 插件管理及独立仪表盘页面 |
-| [浏览器 Browser](inkbot-browser/README.md) | `inkbot-browser` | 查看与接管智能体浏览器 | 插件管理，健康接口 `/api/plugins/inkbot-browser/health` |
-| [屏幕共享 Screen Sharing](inkbot-screen/README.md) | `inkbot-screen` | Mac 屏幕共享与可选控制 | 插件管理，健康接口 `/api/plugins/inkbot-screen/health` |
+| [手机互联 (Mobile Link)](inkbot-bridge/README.md) | `inkbot-bridge` | 共享任务、目标、会话状态、设备协作和可选推送 | 插件管理，状态接口 `/api/plugins/inkbot-bridge/status` |
+| [主动提醒 (Proactive)](inkbot-proactive/README.md) | `inkbot-proactive` | 主动提醒、待跟进事项和简报 | 插件管理及独立仪表盘页面 |
+| [浏览器 (Browser)](inkbot-browser/README.md) | `inkbot-browser` | 查看与接管智能体浏览器 | 插件管理，健康接口 `/api/plugins/inkbot-browser/health` |
+| [屏幕共享 (Screen Sharing)](inkbot-screen/README.md) | `inkbot-screen` | Mac 屏幕共享与可选控制 | 插件管理，健康接口 `/api/plugins/inkbot-screen/health` |
 
 不包含 GBrain 和 HQ Theme。历史消息加速沿用 Hermes 能力协商。只有网关声明支持时客户端才使用相应接口。插件目录不含手机应用、签名证书、生产数据或已签名的 Mac 应用。
 

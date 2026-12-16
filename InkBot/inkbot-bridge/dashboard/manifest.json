@@ -1,7 +1,7 @@
 {
   "name": "inkbot-bridge",
-  "label": "InkBot-Bridge",
-  "description": "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。 / InkBot Mobile Link: tasks and goals, session state, device collaboration and optional encrypted push.",
+  "label": "手机互联 (Mobile Link)",
+  "description": "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment.",
   "version": "0.1.0",
   "icon": "Smartphone",
   "tab": {
@@ -12,8 +12,8 @@
     "zh": "手机互联",
     "en": "Mobile Link"
   },
-  "description_zh": "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。",
-  "description_en": "InkBot Mobile Link: tasks and goals, session state, device collaboration and optional encrypted push.",
+  "description_zh": "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。",
+  "description_en": "Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment.",
   "dependencies": {
     "required": [],
     "optional": []

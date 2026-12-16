@@ -57,7 +57,7 @@ public func controlRequest(_ path: String, _ request: [String: Any]) throws -> [
 
 /// The helper's state as the control socket reports it, and its commands.
 public final class ScreenHelper {
-    public static let version = "1.0.0"
+    public static let version = "0.1.0"
     public let server: RFBServer
     public let stateDir: URL
     /// Screen Recording and Accessibility (post-event) grants.

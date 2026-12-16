@@ -1,7 +1,7 @@
 {
   "name": "inkbot-screen",
-  "label": "InkBot-Screen",
-  "description": "InkBot 屏幕共享：Mac 屏幕共享，需要独立签名的助手与本机授权；控制为可选项。 / InkBot Screen Sharing: Mac screen sharing; requires a signed helper and local permission; control is optional.",
+  "label": "屏幕共享 (Screen Sharing)",
+  "description": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。Screen Sharing: let your agent see your screen; the Mac helper needs its own permission.",
   "version": "0.1.0",
   "icon": "Monitor",
   "tab": {
@@ -12,8 +12,8 @@
     "zh": "屏幕共享",
     "en": "Screen Sharing"
   },
-  "description_zh": "InkBot 屏幕共享：Mac 屏幕共享，需要独立签名的助手与本机授权；控制为可选项。",
-  "description_en": "InkBot Screen Sharing: Mac screen sharing; requires a signed helper and local permission; control is optional.",
+  "description_zh": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。",
+  "description_en": "Screen Sharing: let your agent see your screen; the Mac helper needs its own permission.",
   "dependencies": {
     "required": [],
     "optional": []

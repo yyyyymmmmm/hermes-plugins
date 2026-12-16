@@ -1718,7 +1718,7 @@ def test_manifest_settings_and_scanner_with_real_hermes():
 
     dash = json.loads((PLUGIN_DIR / "dashboard" / "manifest.json").read_text(encoding="utf-8"))
     # InkBot uses a dedicated route and label.
-    assert dash["name"] == "inkbot-proactive" and dash["label"] == "InkBot-Proactive" and dash["tab"]["path"] == "/inkbot-proactive"
+    assert dash["name"] == "inkbot-proactive" and dash["label"] == "主动提醒 (Proactive)" and dash["tab"]["path"] == "/inkbot-proactive"
     for key in ("entry", "css", "api"):
         assert (PLUGIN_DIR / "dashboard" / dash[key]).is_file()
 

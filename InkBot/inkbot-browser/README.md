@@ -1,4 +1,4 @@
-# InkBot-Browser
+# 浏览器 (Browser)
 
 在 InkBot 上查看已启用此插件的智能体浏览器，必要时接管操作。Hermes 插件 ID 为 `inkbot-browser`，面板 API 挂载于 `/api/plugins/inkbot-browser`。管理器中可查看插件，独立网页标签默认隐藏。
 
