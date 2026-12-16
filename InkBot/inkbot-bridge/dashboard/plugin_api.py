@@ -261,15 +261,15 @@ deployment = importlib.util.module_from_spec(_deployment_spec)
 _deployment_spec.loader.exec_module(deployment)
 
 
-def _deployment(profile, body=None, preview=None):
+def _deployment(profile, body=None, preview=None, locale=None):
     try:
         from hermes_cli.web_server_cron import _cron_profile_home
         name, home = _cron_profile_home(profile)
         if (profile and name != profile) or (body is not None and not profile):
             raise HTTPException(409, detail="请核对目标档案。")
         if preview is not None:
-            return JSONResponse(content=deployment.preview(preview, home=home), headers={"Cache-Control": "private, no-store"})
-        return {**deployment.run(home, body), "profile": name}
+            return JSONResponse(content=deployment.preview(preview, home=home, locale=locale or "zh"), headers={"Cache-Control": "private, no-store"})
+        return {**deployment.run(home, body, locale=locale), "profile": name}
     except deployment.Conflict as error:
         raise HTTPException(409, detail=str(error)) from None
     except ValueError:
@@ -279,13 +279,13 @@ def _deployment(profile, body=None, preview=None):
 
 
 @router.get("/deployment")
-def deployment_status(profile: str = "", preview: str | None = None):
-    return _deployment(profile, preview=preview)
+def deployment_status(profile: str = "", preview: str | None = None, locale: str | None = None):
+    return _deployment(profile, preview=preview, locale=locale)
 
 
 @router.post("/deployment")
-def deployment_apply(body: dict, profile: str = ""):
-    return _deployment(profile, body)
+def deployment_apply(body: dict, profile: str = "", locale: str | None = None):
+    return _deployment(profile, body, locale=locale)
 
 
 # Never put a prompt, approved diff or archive content in a query string.

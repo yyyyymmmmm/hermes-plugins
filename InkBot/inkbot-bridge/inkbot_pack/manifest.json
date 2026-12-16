@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "0.1.0",
   "prompts": [
     "standing-context/SOUL.md",
     "standing-context/SYSTEM_PROMPT.md",
@@ -18,6 +18,799 @@
     "inkbot-shopping",
     "inkbot-travel-planning"
   ],
+  "skills": {
+    "inkbot-apple-health": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "苹果健康",
+        "en": "Apple Health"
+      },
+      "detail": {
+        "zh": "经 device_health 读取已授权的健康汇总。",
+        "en": "Read authorised health summaries via device_health."
+      },
+      "blocked": {
+        "zh": "需要先在设置›设备访问中开启健康类别授权，尚未适配放行。",
+        "en": "Enable health categories in Settings › Device Access first; not yet cleared for install."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "device_health"
+        ],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-booking": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "预订总台",
+        "en": "Booking Desk"
+      },
+      "detail": {
+        "zh": "机票、酒店、餐厅、门票预订入口。",
+        "en": "Booking entry for flights, hotels, restaurants and tickets."
+      },
+      "blocked": {
+        "zh": "需要可查询的预订服务；订位或付款前需另行确认，尚未适配放行。",
+        "en": "Needs a queryable booking service; confirm before reserving or paying. Not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "show_flights",
+          "show_hotels",
+          "order_card"
+        ],
+        "connectors": [
+          "booking-service"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-calendly": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Calendly预约",
+        "en": "Calendly"
+      },
+      "detail": {
+        "zh": "查看 Calendly 可约项目与已约日程。",
+        "en": "View Calendly event types and booked meetings."
+      },
+      "blocked": {
+        "zh": "需要连接 Calendly 并授权对应日程，尚未适配放行。",
+        "en": "Connect Calendly and authorise the schedule first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "calendly"
+        ],
+        "env": [],
+        "composio_toolkit": "calendly",
+        "oauth_scopes": [
+          "default:read"
+        ]
+      }
+    },
+    "inkbot-chat-cards": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "聊天卡片",
+        "en": "Chat Cards"
+      },
+      "detail": {
+        "zh": "用原生展示工具呈现商品、航班与酒店。",
+        "en": "Present products, flights and hotels with native display tools."
+      },
+      "blocked": {
+        "zh": "不存在通用围栏卡片协议；请用 show_products/show_flights/show_hotels 或文字，尚未适配放行。",
+        "en": "No generic fenced-card protocol exists; use show_products/show_flights/show_hotels or text. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "show_products",
+          "show_flights",
+          "show_hotels"
+        ],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-daily-briefing": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "每日简报",
+        "en": "Daily Briefing"
+      },
+      "detail": {
+        "zh": "在聊天中手动整理今日简报。",
+        "en": "Manually compile a daily briefing in chat."
+      },
+      "blocked": {
+        "zh": "不存在简报 Feed 发布/订阅协议；只能在聊天中手动整理，尚未适配放行。",
+        "en": "No briefing Feed publish/subscribe protocol exists; compile manually in chat. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "briefing-feed"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-delivery-qa": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "文件制作与交付",
+        "en": "Documents & Delivery"
+      },
+      "detail": {
+        "zh": "创建、编辑、转换与检查文档、表格和演示，并交付附件。",
+        "en": "Create, edit, convert and check documents, spreadsheets and decks; deliver attachments."
+      },
+      "blocked": null,
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-flightaware": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "航班动态",
+        "en": "Flight Status"
+      },
+      "detail": {
+        "zh": "查询具体航班状态与延误取消。",
+        "en": "Check a specific flight's status, delays and cancellations."
+      },
+      "blocked": {
+        "zh": "Composio 目录不含 FlightAware；需自备 AeroAPI 密钥填入设置，尚未适配放行。",
+        "en": "FlightAware is not in the Composio catalog; supply your own AeroAPI key in Settings. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [],
+        "env": [
+          "FLIGHTAWARE_API_KEY"
+        ],
+        "composio_toolkit": null,
+        "oauth_scopes": [],
+        "catalog_status": "not_in_composio_catalog"
+      }
+    },
+    "inkbot-forget": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "遗忘清理",
+        "en": "Forget & Clean Up"
+      },
+      "detail": {
+        "zh": "按要求清理指定记忆并逐项回读。",
+        "en": "Clean up specified memories and read back each change."
+      },
+      "blocked": {
+        "zh": "跨来源按条删除与回读尚未验证，不能承诺全部遗忘，尚未适配放行。",
+        "en": "Per-item deletion and readback across sources is unverified; cannot promise full forgetting. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "memory-delete"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-google-forms": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Google 表单",
+        "en": "Google Forms"
+      },
+      "detail": {
+        "zh": "制作、修改 Google 表单或汇总答卷。",
+        "en": "Create or edit Google Forms and summarise responses."
+      },
+      "blocked": {
+        "zh": "Composio 目录不含 Google Forms；需要表单访问权限，尚未适配放行。",
+        "en": "Google Forms is not in the Composio catalog; Forms access required. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "google-forms"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": [
+          "https://www.googleapis.com/auth/forms.body",
+          "https://www.googleapis.com/auth/forms.responses.readonly"
+        ],
+        "catalog_status": "not_in_composio_catalog"
+      }
+    },
+    "inkbot-google-slides": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Google 幻灯片",
+        "en": "Google Slides"
+      },
+      "detail": {
+        "zh": "读取、新建或修改 Google 幻灯片。",
+        "en": "Read, create or edit Google Slides decks."
+      },
+      "blocked": {
+        "zh": "Composio 目录不含 Google Slides；需要幻灯片及目标文件读写权限，尚未适配放行。",
+        "en": "Google Slides is not in the Composio catalog; Slides and file access required. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "google-slides"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": [
+          "https://www.googleapis.com/auth/presentations",
+          "https://www.googleapis.com/auth/drive.file"
+        ],
+        "catalog_status": "not_in_composio_catalog"
+      }
+    },
+    "inkbot-google-tasks": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Google 任务",
+        "en": "Google Tasks"
+      },
+      "detail": {
+        "zh": "查看与整理 Google Tasks 清单。",
+        "en": "View and organise Google Tasks lists."
+      },
+      "blocked": {
+        "zh": "Composio 目录不含 Google Tasks；需要 Tasks 授权及清单访问，尚未适配放行。",
+        "en": "Google Tasks is not in the Composio catalog; Tasks authorisation required. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "google-tasks"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": [
+          "https://www.googleapis.com/auth/tasks"
+        ],
+        "catalog_status": "not_in_composio_catalog"
+      }
+    },
+    "inkbot-google-workspace": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Google 办公与邮件",
+        "en": "Google Workspace"
+      },
+      "detail": {
+        "zh": "处理 Gmail、日历、云盘、通讯录、文档与表格。",
+        "en": "Handle Gmail, Calendar, Drive, Contacts, Docs and Sheets."
+      },
+      "blocked": {
+        "zh": "需要经 Composio 连接 Google 并按服务授权，尚未适配放行。",
+        "en": "Connect Google via Composio and authorise per service first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "gmail",
+          "googlecalendar",
+          "googledrive",
+          "googledocs",
+          "googlesheets"
+        ],
+        "env": [],
+        "composio_toolkit": "gmail,googlecalendar,googledrive,googledocs,googlesheets",
+        "oauth_scopes": [
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.send",
+          "https://www.googleapis.com/auth/calendar.events",
+          "https://www.googleapis.com/auth/drive.file",
+          "https://www.googleapis.com/auth/documents",
+          "https://www.googleapis.com/auth/spreadsheets"
+        ]
+      }
+    },
+    "inkbot-granola": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "会议笔记",
+        "en": "Meeting Notes (Granola)"
+      },
+      "detail": {
+        "zh": "检索 Granola 会议笔记与行动项。",
+        "en": "Search Granola meeting notes and action items."
+      },
+      "blocked": {
+        "zh": "Composio 目录不含 Granola；需要获准访问目标会议记录，尚未适配放行。",
+        "en": "Granola is not in the Composio catalog; access to the meeting records required. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "granola"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": [],
+        "catalog_status": "not_in_composio_catalog"
+      }
+    },
+    "inkbot-idea-capture": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "灵感捕捉",
+        "en": "Idea Capture"
+      },
+      "detail": {
+        "zh": "整理想法；AI 建议经 tasks_ideas 提交。",
+        "en": "Capture ideas; AI suggestions go through tasks_ideas."
+      },
+      "blocked": {
+        "zh": "不存在灵感手动记录 CRUD 接口；任务建议不能代替手动保存/编辑/删除，尚未适配放行。",
+        "en": "No manual idea CRUD interface exists; task suggestions cannot replace manual save/edit/delete. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "tasks_ideas"
+        ],
+        "connectors": [
+          "idea-crud"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-image-search": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "图片搜索",
+        "en": "Image Search"
+      },
+      "detail": {
+        "zh": "按描述在网上找图片并给直链与来源。",
+        "en": "Find web images by description with direct links and sources."
+      },
+      "blocked": {
+        "zh": "图片检索及可访问性核验工具尚未确认，尚未适配放行。",
+        "en": "Image search and accessibility-check tools are unconfirmed; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "image-search"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-media-library": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "照片图库",
+        "en": "Photo Library"
+      },
+      "detail": {
+        "zh": "经 device_photos 按日期、地点、收藏筛选照片。",
+        "en": "Filter photos by date, place and favourites via device_photos."
+      },
+      "blocked": {
+        "zh": "需要先在设置›设备访问中开启照片授权，尚未适配放行。",
+        "en": "Enable photo access in Settings › Device Access first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "device_photos"
+        ],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-memory-housekeeping": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "记忆整理",
+        "en": "Memory Housekeeping"
+      },
+      "detail": {
+        "zh": "检查重复、冲突与过期记忆。",
+        "en": "Check memories for duplicates, conflicts and staleness."
+      },
+      "blocked": {
+        "zh": "尚未提供按来源核验、按条删除和合并记忆的完整接口，尚未适配放行。",
+        "en": "No complete per-source verify/per-item delete/merge interface yet; not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "memory-housekeeping"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-notion": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Notion笔记",
+        "en": "Notion"
+      },
+      "detail": {
+        "zh": "搜索、阅读与增改 Notion 页面和数据库。",
+        "en": "Search, read and edit Notion pages and databases."
+      },
+      "blocked": {
+        "zh": "需要经 Composio 连接 Notion 并授权目标页面或数据库，尚未适配放行。",
+        "en": "Connect Notion via Composio and authorise target pages/databases first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "notion"
+        ],
+        "env": [],
+        "composio_toolkit": "notion",
+        "oauth_scopes": [
+          "read_content",
+          "update_content",
+          "insert_content"
+        ]
+      }
+    },
+    "inkbot-opentable": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "餐厅订位",
+        "en": "Restaurant Reservations (OpenTable)"
+      },
+      "detail": {
+        "zh": "查餐厅空位并订位、改期、取消。",
+        "en": "Find restaurant availability; book, change or cancel."
+      },
+      "blocked": {
+        "zh": "Composio 目录不含 OpenTable；需要可用的餐厅预订服务，尚未适配放行。",
+        "en": "OpenTable is not in the Composio catalog; a restaurant booking service is required. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "opentable"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": [],
+        "catalog_status": "not_in_composio_catalog"
+      }
+    },
+    "inkbot-outlook-calendar": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Outlook日历",
+        "en": "Outlook Calendar"
+      },
+      "detail": {
+        "zh": "查看与增改 Outlook 日历事件。",
+        "en": "View and edit Outlook calendar events."
+      },
+      "blocked": {
+        "zh": "需要经 Composio 连接 Outlook 并授予日历权限，尚未适配放行。",
+        "en": "Connect Outlook via Composio with calendar permission first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "outlook"
+        ],
+        "env": [],
+        "composio_toolkit": "outlook",
+        "oauth_scopes": [
+          "Calendars.ReadWrite"
+        ]
+      }
+    },
+    "inkbot-outlook-contacts": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Outlook通讯录",
+        "en": "Outlook Contacts"
+      },
+      "detail": {
+        "zh": "在 Outlook 通讯录查找与增改联系人。",
+        "en": "Find and edit Outlook contacts."
+      },
+      "blocked": {
+        "zh": "需要经 Composio 连接 Outlook 并授予联系人权限，尚未适配放行。",
+        "en": "Connect Outlook via Composio with contacts permission first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "outlook"
+        ],
+        "env": [],
+        "composio_toolkit": "outlook",
+        "oauth_scopes": [
+          "Contacts.ReadWrite"
+        ]
+      }
+    },
+    "inkbot-outlook-mail": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Outlook邮箱",
+        "en": "Outlook Mail"
+      },
+      "detail": {
+        "zh": "搜索、阅读与收发 Outlook 邮件。",
+        "en": "Search, read and send Outlook mail."
+      },
+      "blocked": {
+        "zh": "需要经 Composio 连接 Outlook 并授予邮箱权限；发送前另行确认，尚未适配放行。",
+        "en": "Connect Outlook via Composio with mail permission first; confirm before sending. Not cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "outlook"
+        ],
+        "env": [],
+        "composio_toolkit": "outlook",
+        "oauth_scopes": [
+          "Mail.Read",
+          "Mail.Send"
+        ]
+      }
+    },
+    "inkbot-shopping": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "购物助手",
+        "en": "Shopping"
+      },
+      "detail": {
+        "zh": "找商品、比价，点 Buy 后经 order_card 确认再下单。",
+        "en": "Find and compare products; tap Buy, confirm on the order card, then the order is placed."
+      },
+      "blocked": null,
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "show_products",
+          "order_card"
+        ],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-skill-authoring": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "技能编写",
+        "en": "Skill Authoring"
+      },
+      "detail": {
+        "zh": "为 Hermes 编写、精简与验收技能。",
+        "en": "Write, trim and verify Hermes skills."
+      },
+      "blocked": {
+        "zh": "创建或修改技能前需核对目标目录写入权限与备份方式，尚未适配放行。",
+        "en": "Verify target-directory write access and backup method first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "skill-write"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-tailscale": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "Tailscale网络",
+        "en": "Tailscale"
+      },
+      "detail": {
+        "zh": "检查自有设备的 Tailscale 连接。",
+        "en": "Check Tailscale connectivity of your own devices."
+      },
+      "blocked": {
+        "zh": "需先确认运行环境能访问获授权的 Tailscale 客户端，尚未适配放行。",
+        "en": "Confirm the runtime can reach an authorised Tailscale client first; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [
+          "tailscale"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-travel-planning": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "旅行规划",
+        "en": "Travel Planning"
+      },
+      "detail": {
+        "zh": "规划行程路线与预算，航班酒店用卡片展示。",
+        "en": "Plan routes and budgets; flights and hotels shown as cards."
+      },
+      "blocked": null,
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "show_flights",
+          "show_hotels",
+          "order_card"
+        ],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-tts": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "文字转语音",
+        "en": "Text to Speech"
+      },
+      "detail": {
+        "zh": "用 text_to_speech 把文本合成语音。",
+        "en": "Synthesise speech from text with text_to_speech."
+      },
+      "blocked": {
+        "zh": "需要可用的 text_to_speech 服务及音频交付方式，尚未适配放行。",
+        "en": "A working text_to_speech service and audio delivery path are required; not yet cleared."
+      },
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [
+          "text_to_speech"
+        ],
+        "connectors": [
+          "text-to-speech"
+        ],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    },
+    "inkbot-wide-research": {
+      "version": "0.1.0",
+      "title": {
+        "zh": "调研与地点搜索",
+        "en": "Research & Places"
+      },
+      "detail": {
+        "zh": "对比产品与资料、查找附近地点和路线。",
+        "en": "Compare products and sources; find nearby places and routes."
+      },
+      "blocked": null,
+      "dependencies": {
+        "plugins": [
+          "inkbot-bridge"
+        ],
+        "tools": [],
+        "connectors": [],
+        "env": [],
+        "composio_toolkit": null,
+        "oauth_scopes": []
+      }
+    }
+  },
   "files": {
     "skills/inkbot-apple-health/SKILL.md": "10cc29420b4cce96c35fd98d0c12c99bebac1a3fc5fe0814823531e3f24fdc71",
     "skills/inkbot-booking/SKILL.md": "5720c94d5ce851cdd1334a09d1303140afe369a27c1c78e261868d757c82b920",
@@ -84,61 +877,5 @@
     "standing-context/memory/people/INDEX.md": "b1bab1962d40a5d94e9159f7505383b109a49c7138778ee0d764f1cc88d2a4ab",
     "standing-context/memory/people/_template.md": "6c51dab17328e0e6d02eba8522713391832d5371febd66ed12f0d892ec050c83",
     "standing-context/memory/scenes/work.md": "2278953ce79d59675ac99011cd3c0f1b448eb3d2e5eaff7d372e11cb4fb091e8"
-  },
-  "skill_titles": {
-    "inkbot-apple-health": "苹果健康",
-    "inkbot-booking": "预订总台",
-    "inkbot-calendly": "Calendly预约",
-    "inkbot-chat-cards": "聊天卡片",
-    "inkbot-daily-briefing": "每日简报",
-    "inkbot-delivery-qa": "文件制作与交付",
-    "inkbot-flightaware": "航班动态",
-    "inkbot-forget": "遗忘清理",
-    "inkbot-google-forms": "Google 表单",
-    "inkbot-google-slides": "Google 幻灯片",
-    "inkbot-google-tasks": "Google 任务",
-    "inkbot-google-workspace": "Google 办公与邮件",
-    "inkbot-granola": "会议笔记",
-    "inkbot-idea-capture": "灵感捕捉",
-    "inkbot-image-search": "图片搜索",
-    "inkbot-media-library": "照片图库",
-    "inkbot-memory-housekeeping": "记忆整理",
-    "inkbot-notion": "Notion笔记",
-    "inkbot-opentable": "餐厅订位",
-    "inkbot-outlook-calendar": "Outlook日历",
-    "inkbot-outlook-contacts": "Outlook通讯录",
-    "inkbot-outlook-mail": "Outlook邮箱",
-    "inkbot-shopping": "购物助手",
-    "inkbot-skill-authoring": "技能编写",
-    "inkbot-tailscale": "Tailscale网络",
-    "inkbot-travel-planning": "旅行规划",
-    "inkbot-tts": "文字转语音",
-    "inkbot-wide-research": "调研与地点搜索"
-  },
-  "blocked": {
-    "inkbot-apple-health": "需要设备提供健康数据访问能力，并按类别授权。",
-    "inkbot-booking": "需要可查询的预订服务。订位或付款前需另行确认。",
-    "inkbot-calendly": "需要连接 Calendly 并授权访问对应日程。",
-    "inkbot-chat-cards": "当前客户端未实现兼容的围栏卡片协议。可用原生展示工具、文字或真实附件。",
-    "inkbot-daily-briefing": "当前没有动态发布和订阅协议。只可在聊天中手动整理简报。",
-    "inkbot-flightaware": "实时航班状态需要可用的航班数据源。",
-    "inkbot-forget": "跨来源删除与回读尚未验证，不能承诺全部遗忘。",
-    "inkbot-google-forms": "需要 Google 表单访问权限。发布前需核对共享范围。",
-    "inkbot-google-slides": "需要 Google 幻灯片及目标文件的读写权限。",
-    "inkbot-google-tasks": "需要 Google Tasks 授权及目标清单的访问权限。",
-    "inkbot-google-workspace": "需要连接 Google Workspace，并按服务授权。",
-    "inkbot-granola": "需要获准访问 Granola 中的目标会议记录。",
-    "inkbot-idea-capture": "任务建议不能代替手动保存、编辑和删除灵感。",
-    "inkbot-image-search": "图片检索及可访问性核验工具尚未确认。",
-    "inkbot-media-library": "需要设备提供照片访问能力，并授权选定的照片。",
-    "inkbot-memory-housekeeping": "尚未提供按来源核验和合并记忆的完整接口。",
-    "inkbot-notion": "需要连接 Notion，并授权访问目标页面或数据库。",
-    "inkbot-opentable": "需要可用的餐厅预订服务。订位前需另行确认。",
-    "inkbot-outlook-calendar": "需要 Outlook 日历访问权限。",
-    "inkbot-outlook-contacts": "需要 Outlook 联系人访问权限。",
-    "inkbot-outlook-mail": "需要 Outlook 邮箱访问权限。发送前需另行确认。",
-    "inkbot-skill-authoring": "创建或修改技能前需核对目标目录写入权限与备份方式。",
-    "inkbot-tailscale": "需先确认运行环境能访问获授权的 Tailscale 客户端。",
-    "inkbot-tts": "需要可用的语音合成服务及音频交付方式。"
   }
 }

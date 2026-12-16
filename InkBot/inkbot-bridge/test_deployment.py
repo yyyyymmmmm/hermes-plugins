@@ -28,8 +28,12 @@ class DeploymentTests(unittest.TestCase):
         (self.home / "SOUL.md").write_text("private")
         items = self.rows()
         self.assertEqual(len(items), 38)
-        self.assertEqual(sum(x["state"] == "missing" for x in items.values()), 28)
-        self.assertEqual(sum("warning" in x for x in items.values()), 24)
+        self.assertEqual(sum(x["state"] == "missing" for x in items.values()), 4)
+        blocked = [x for x in items.values() if x["category"] == "skill" and x["state"] == "blocked"]
+        self.assertEqual(len(blocked), 24)
+        self.assertTrue(all("token" not in x and x["title_zh"] and x["title_en"]
+                            and x["detail_zh"] and x["detail_en"] and "dependencies" in x
+                            for x in blocked))
         self.assertEqual(set(self.home.iterdir()), {self.home / "SOUL.md"})
         for key in ("SOUL.md", self.slug):
             self.assertNotEqual(d.preview(key, pack=self.pack)["content"], "private")
@@ -80,16 +84,49 @@ class DeploymentTests(unittest.TestCase):
     def test_select_all_and_restore(self):
         inventory = d.run(self.home, pack=self.pack)
         self.assertEqual(set(inventory["promptIDs"]), set(d._TEMPLATES))
-        tokens = {x["id"]: x["token"] for x in inventory["items"] if x["category"] == "skill"}
-        self.assertEqual(len(tokens), 28)
+        tokens = {x["id"]: x["token"] for x in inventory["items"]
+                  if x["category"] == "skill" and x["state"] != "blocked"}
+        self.assertEqual(len(tokens), 4)
         body = {"action": "install", "ids": list(tokens), "tokens": tokens, "overwrite": []}
         installed = d.run(self.home, body, pack=self.pack)["items"]
-        skills = [x for x in installed if x["category"] == "skill"]
+        skills = [x for x in installed if x["id"] in tokens]
         self.assertTrue(all(x["state"] == "current" and x["canRestore"] and x["restoreSha256"] == ""
                             for x in skills))
         body.update(action="restore", tokens={x["id"]: x["token"] for x in skills})
         restored = d.run(self.home, body, pack=self.pack)["items"]
-        self.assertEqual(sum(x["state"] == "missing" for x in restored), 28)
+        self.assertEqual(sum(x["state"] == "missing" for x in restored), 4)
+
+    def test_blocked_cannot_be_installed_or_unblocked_by_hand(self):
+        forged = "0" * 64
+        for body in ({"action": "install", "ids": ["inkbot-chat-cards"]},
+                     {"action": "install", "ids": ["inkbot-chat-cards"],
+                      "tokens": {"inkbot-chat-cards": forged}, "overwrite": []}):
+            with self.assertRaises(d.Conflict):
+                d.run(self.home, body, pack=self.pack)
+        self.assertFalse((self.home / "skills" / "inkbot-chat-cards").exists())
+        # Removing the blocked flag by hand does not clear a connector skill:
+        # the deployment layer cannot verify the connector, so it stays blocked.
+        index = self.pack / "manifest.json"
+        manifest = json.loads(index.read_bytes())
+        manifest["skills"]["inkbot-notion"]["blocked"] = None
+        manifest["core_skills"].append("inkbot-notion")
+        index.write_text(json.dumps(manifest, ensure_ascii=False))
+        row = self.rows()["inkbot-notion"]
+        self.assertEqual(row["state"], "blocked")
+        self.assertIn("connector:notion", row["unmet"])
+        with self.assertRaises(d.Conflict):
+            self.rows("install", "inkbot-notion")
+
+    def test_locale(self):
+        en = {x["id"]: x for x in d.run(self.home, pack=self.pack, locale="en-US")["items"]}
+        self.assertEqual(en[self.slug]["title"], "Research & Places")
+        self.assertEqual(en["inkbot-notion"]["detail"],
+                         en["inkbot-notion"]["detail_en"])
+        zh = {x["id"]: x for x in d.run(self.home, {"action": "install", "ids": [self.slug],
+                                                    "locale": "zh-CN"}, pack=self.pack)["items"]}
+        self.assertEqual(zh[self.slug]["title"], "调研与地点搜索")
+        with self.assertRaises(ValueError):
+            d.run(self.home, pack=self.pack, locale="fr")
 
     def test_explicit_custom_override(self):
         self.path.parent.mkdir(parents=True)
