@@ -2,6 +2,10 @@
 
 What changed in inkbot-proactive, newest first. What it does today is in [README.md](README.md).
 
+## 0.8.0-beta.5
+
+New profiles must opt in to recent chat scans, connected apps and all teammates separately. Existing explicit choices are preserved.
+
 ## 0.8.0-beta.4
 
 InkBot fork with a dedicated plugin ID, separate storage, and embedded dashboard settings.

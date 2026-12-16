@@ -62,7 +62,7 @@
   // [proactivity-080] The one sentence that says what it is, and the one that says what it reads.
   // [proactivity-080] Word for word the app's ProactivityBeta.featureSentence and .disclosure (’ included).
   const FEATURE_LINE = "Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you.";
-  const READS_LINE = "It reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses.";
+  const READS_LINE = "Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses.";
   const SPEAK_UP_OFF = "Keeping track quietly. Nothing is posted until you turn Speak Up back on.";
 
   const CATEGORIES = {
@@ -451,7 +451,7 @@
       ["morning", morningOn(cfg), st.brief_job],
       ["midday", !!cfg.midday_checkin, st.midday_job],
       ["evening", eveningOn(cfg), st.evening_job],
-      ["radar", Number(cfg.live_radar_hours || 0) > 0 && cfg.scout_tools_enabled !== false, st.radar_job],
+      ["radar", Number(cfg.live_radar_hours || 0) > 0 && cfg.scout_tools_enabled === true, st.radar_job],
     ].filter(function (row) { return row[1] && bad(row[2]); });
     if (jobs.length === 0) return null;
     const first = jobs[0];
@@ -652,7 +652,7 @@
   // No check-in is on, but the night-before or daytime heads-ups are: a choice, not a fault.
   function headsUpsOnly(cfg) {
     if (morningOn(cfg) || cfg.midday_checkin === true) return false;
-    const looks = Number(cfg.live_radar_hours || 0) > 0 && cfg.scout_tools_enabled !== false;
+    const looks = Number(cfg.live_radar_hours || 0) > 0 && cfg.scout_tools_enabled === true;
     return cfg.evening_lookahead !== false || looks;
   }
 
@@ -670,7 +670,7 @@
   // The hours a daytime look runs at, worked out the way Hermes schedules them.
   function lookHours(cfg) {
     const interval = Number(cfg.live_radar_hours || 0);
-    if ([2, 3, 4].indexOf(interval) === -1 || cfg.scout_tools_enabled === false) return [];
+    if ([2, 3, 4].indexOf(interval) === -1 || cfg.scout_tools_enabled !== true) return [];
     const qs = hmParts(cfg.quiet_start, 22, 0);
     const qe = hmParts(cfg.quiet_end, 8, 0);
     const wake = (qe[0] + (qe[1] > 0 ? 1 : 0)) % 24;
@@ -1655,7 +1655,7 @@
       h(
         "p",
         { className: "inkbot-pro-foot is-center" },
-        cfg.scan_recent_chats === false
+        cfg.scan_recent_chats !== true
           ? "It starts from now. Reading your chats is off in Settings."
           : "First reads the last " + plural(days, "day") + " of your chats with this bot."
       ),
@@ -1932,7 +1932,7 @@
     const next = nextCheckin(st);
     const trouble = scheduleTrouble(st);
     const usage = usageFor(st);
-    const looks = cfg.scout_tools_enabled === false ? 0 : Number(cfg.live_radar_hours || 0);
+    const looks = cfg.scout_tools_enabled !== true ? 0 : Number(cfg.live_radar_hours || 0);
     const reached = usage.limit > 0 && usage.used >= usage.limit;
     const held = looks > 0 && nudgesPaused(st);
     const paused = pausedUntil(st);
@@ -1999,6 +1999,9 @@
   }
 
   function lookStatus(overview, checking) {
+    if (overview.status.settings?.scan_recent_chats !== true) {
+      return { line: "Chat scanning off", sub: "Turn on chat reading in Settings to scan private chats." };
+    }
     const last = overview.status.last_check;
     return {
       line: checking ? "Scanning recent chats…" : last && last.at ? "Chats scanned " + ago(last.at) : "No chats scanned yet",
@@ -2014,7 +2017,7 @@
     const running = (lastCheckin(overview) || {}).outcome === "running";
     if (running) return "Writing a check-in in this bot's chat…";
     const cfg = (overview.status && overview.status.settings) || {};
-    return cfg.scout_tools_enabled === false
+    return cfg.scout_tools_enabled !== true
       ? "Posts a check-in in this bot's chat."
       : "Checks connected apps and posts in this bot's chat.";
   }
@@ -2043,6 +2046,9 @@
   }
 
   function ChatScanRow({ overview, checking, app }) {
+    if (overview.status.settings?.scan_recent_chats !== true) {
+      return h(Row, { icon: "magnifier", title: "Chat scanning off", sub: "Enable chat reading in Settings." });
+    }
     const last = overview.status.last_check;
     const sub = checking
       ? "Scanning recent chats… This can take a minute."
@@ -2074,7 +2080,7 @@
       Group,
       {
         title: "Chat scan",
-        foot: "Update Open Items reads your 1:1 chats again. Nothing is sent.",
+        foot: "Update Open Items checks your enabled sources. Nothing is sent.",
       },
       h(CardBox, { className: inset ? "is-inset" : null }, h(ChatScanRow, { overview: overview, checking: checking, app: app }))
     );
@@ -2260,7 +2266,7 @@
           h(Btn, { key: "done", size: "md", onClick: app.closeSheet }, "Done"),
         ],
       },
-      h("p", { className: "inkbot-pro-note" }, "Gathered on this Hermes from your chats and tasks. Looking at it sends nothing."),
+      h("p", { className: "inkbot-pro-note" }, "Gathered on this Hermes from enabled sources. Looking at it sends nothing."),
       text
         ? h("div", { className: "inkbot-pro-well is-tall" }, h("div", { className: "inkbot-pro-well-text" }, text))
         : h(Empty, { title: "Nothing is lined up right now.", sub: "The next check-in will stay quiet unless something comes up." })
@@ -2495,6 +2501,7 @@
   }
 
   function OpenItemsTab({ overview, checking, wide, app }) {
+    const scans = overview.status.settings?.scan_recent_chats === true;
     const [filter, setFilter] = useState("open");
     const all = overview.loops || [];
     const counts = useMemo(function () { return countLoops(all); }, [all]);
@@ -2510,7 +2517,7 @@
       [all, filter]
     );
     const empty = {
-      open: ["Nothing is open.", "What you leave open in your chats with this bot shows up here."],
+      open: ["Nothing is open.", scans ? "What you leave open in your chats with this bot shows up here." : "Chat scanning is off."],
       snoozed: ["Nothing is snoozed.", "An item you put off waits here until its day."],
       closed: ["Nothing has been closed yet.", null],
     }[filter];
@@ -2518,7 +2525,7 @@
     const list = h(
       Group,
       {
-        foot: [
+        foot: !scans ? "Enable chat reading in Settings to scan for open items." : [
           "Most are picked up from your chats. They are kept apart from your task list. ",
           h(
             "button",
@@ -3525,7 +3532,7 @@
   // What the "Your other bots" row says: who is read, in plain words.
   function otherBotsWords(overview, cfg, picked) {
     const lead = "What they reported that you have not answered, and their tasks waiting on you, so you hear it once, here.";
-    if (cfg.watch_all_bots === false && picked.length === 0) return lead;
+    if (cfg.watch_all_bots !== true && picked.length === 0) return lead;
     const names = Array.isArray(overview.teammates) ? overview.teammates : [];
     if (names.length === 0) return lead + " No other bots found yet.";
     const shown = names.slice(0, 4).join(", ") + (names.length > 4 ? " and " + (names.length - 4) + " more" : "");
@@ -3538,7 +3545,7 @@
     const cfg = st.settings || {};
     const morning = morningOn(cfg);
     const looks = Number(cfg.live_radar_hours || 0);
-    const appsOn = cfg.scout_tools_enabled !== false;
+    const appsOn = cfg.scout_tools_enabled === true;
     const place = cfg.finds_go_to || "chat";
     const off = cfg.disabled_categories || [];
     const programs = cfg.cli_read_programs || [];
@@ -3661,7 +3668,7 @@
                 onClick: function () { if (!active) app.setMany(preset.patch, "schedule", "preset"); },
               },
               h("span", { className: "inkbot-pro-preset-title" }, preset.label),
-              h("span", { className: "inkbot-pro-preset-sub" }, preset.sub)
+              h("span", { className: "inkbot-pro-preset-sub" }, preset.sub + (!appsOn && preset.patch.live_radar_hours ? " Daytime heads-ups need Connected apps." : ""))
             );
           })
         ),
@@ -3813,7 +3820,7 @@
             ? toggle("watch_all_bots", "Your other bots", otherBotsWords(overview, cfg, bots), "read", {
                 icon: "list",
                 tone: "tint",
-                checked: cfg.watch_all_bots !== false,
+                checked: cfg.watch_all_bots === true,
               })
             : null
         ),
@@ -3941,8 +3948,8 @@
             "tools",
             "terminal",
             "Tools and teammates",
-            (cfg.cli_read_enabled ? "Reads mail and calendar directly" : "Through connected apps only") + " · " +
-              (bots.length ? plural(bots.length, "teammate") : (overview.is_main_bot && cfg.watch_all_bots !== false ? "all teammates" : "no teammates")),
+            (cfg.cli_read_enabled ? "Reads mail and calendar directly" : (appsOn ? "Through connected apps only" : "Connected apps off")) + " · " +
+              (bots.length ? plural(bots.length, "teammate") : (overview.is_main_bot && cfg.watch_all_bots === true ? "all teammates" : "no teammates")),
             differs(cfg, ["cli_read_enabled"]) || bots.length > 0,
             [
               toggle("cli_read_enabled", "Read Mail and Calendar Directly", "Off unless you turn it on. During check-ins, read-only lookups with the command-line tools you pick. No general shell is opened.", "advanced", {
@@ -4338,7 +4345,7 @@
         return request("/settings", "PATCH", patch)
           .then(function (res) {
             if (res && res.status) changeOverview(function (ov) { return Object.assign({}, ov, { status: res.status }); });
-            // [proactivity-080] Hermes starts one chat scan the moment it is turned on.
+            // [proactivity-080] Hermes starts a scan only if chat access was granted.
             if (on && res && res.first_scan_started) setChecking(true);
             return load(true).then(function () {
               mark("head", false);

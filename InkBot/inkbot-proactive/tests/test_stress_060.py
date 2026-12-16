@@ -249,7 +249,7 @@ def test_real_hermes_cron_no_agent_migration_and_delivery_parity(tmp_path):
             assert SWIFT_CRON_HEADER_RE.match(delivered_mid).group(3) == "Proactivity midday"
 
         # Enabling daytime live radar creates a silent `deliver="local"`, `no_agent=False` job avoiding morning/midday/evening/quiet.
-        st.update_settings({"live_radar_hours": 3})
+        st.update_settings({"live_radar_hours": 3, "scout_tools_enabled": True})
         assert checkin.reconcile(st, home=fake_home) == {"morning": "on", "midday": "on", "evening": "on", "radar": "on"}
         with real_cron_jobs.use_cron_store(fake_home):
             jobs_by_name = {j["name"]: j for j in real_cron_jobs.list_jobs(include_disabled=True)}
@@ -793,7 +793,7 @@ def test_packet_strict_7000_char_cap_secret_masking_and_watch_bots(tmp_path):
     st = ProactiveStore(data_dir=tmp_path / "pkt_data", sync_hermes_config=False, state_db_path=main_db)
     st.update_settings({
         "enabled": True,
-        "watch_bots": ["otto"],
+        "watch_bots": ["otto"], "scan_recent_chats": True,
         "focus_note": "Watch [all] board prep\nand client replies! " + ("focus " * 60),
         "skip_note": "Skip [routine] alerts\nand spam! " + ("skip " * 60),
     })
@@ -1062,7 +1062,7 @@ def test_astra_p1_and_p2_security_and_runtime_regressions(tmp_path):
 def test_opus_ux_api_and_edge_regressions(tmp_path):
     # 1. Re-pitching a previously hidden card resets status='pending' and clears answered_at!
     st = ProactiveStore(data_dir=tmp_path / "op_1", sync_hermes_config=False)
-    st.update_settings({"enabled": True})
+    st.update_settings({"enabled": True, "scout_tools_enabled": True})
     cid = deck.card_id("Prepare sprint demo", "Sprint ends Friday.")
     st.save_deck_task(card_id=cid, title="Prepare sprint demo", pitch="Sprint ends Friday.", action_prompt="Draft notes", now=NOW_UTC - timedelta(days=10))
     st.respond_deck_task(cid, "hide", actor="chat_card", now=NOW_UTC - timedelta(days=9))
@@ -1282,9 +1282,9 @@ def test_silent_daytime_live_radar_end_to_end_and_security(tmp_path: Path):
     import unittest.mock as mock
 
     # 1. Schedule calculation edge cases.
-    assert checkin.radar_schedule({"live_radar_hours": 3, "checkin_time": "08:00", "quiet_start": "22:00", "quiet_end": "08:00", "morning_checkin": True, "midday_checkin": False, "checkin_days": "daily"}) == "0 11,14,17,20 * * *"
+    assert checkin.radar_schedule({"live_radar_hours": 3, "scout_tools_enabled": True, "checkin_time": "08:00", "quiet_start": "22:00", "quiet_end": "08:00", "morning_checkin": True, "midday_checkin": False, "checkin_days": "daily"}) == "0 11,14,17,20 * * *"
     assert checkin.radar_schedule({"live_radar_hours": 2, "checkin_time": "08:00", "quiet_start": "22:00", "quiet_end": "08:00", "morning_checkin": True, "midday_checkin": False, "checkin_days": "weekdays"}) == "0 10,12,14,16,18,20 * * 1-5"
-    assert checkin.radar_schedule({"live_radar_hours": 3, "checkin_time": "08:00", "quiet_start": "22:00", "quiet_end": "08:00", "morning_checkin": True, "midday_checkin": True, "midday_time": "13:00", "checkin_days": "daily"}) == "0 11,17,20 * * *"
+    assert checkin.radar_schedule({"live_radar_hours": 3, "scout_tools_enabled": True, "checkin_time": "08:00", "quiet_start": "22:00", "quiet_end": "08:00", "morning_checkin": True, "midday_checkin": True, "midday_time": "13:00", "checkin_days": "daily"}) == "0 11,17,20 * * *"
 
     data_dir = tmp_path / "radar_e2e"
     db = tmp_path / "state.db"
@@ -1296,7 +1296,7 @@ def test_silent_daytime_live_radar_end_to_end_and_security(tmp_path: Path):
     ctx = _FakeCtx(data_dir)
     pkg.register(ctx)
     st = ProactiveStore(data_dir=data_dir, sync_hermes_config=False, state_db_path=db)
-    st.update_settings({"enabled": True, "live_radar_hours": 3, "daily_message_budget": 2, "quiet_start": "22:00", "quiet_end": "07:00"})
+    st.update_settings({"enabled": True, "live_radar_hours": 3, "scout_tools_enabled": True, "daily_message_budget": 2, "quiet_start": "22:00", "quiet_end": "07:00"})
     st.set_deck_cards_enabled(True)
 
     pre_llm = ctx.hooks["pre_llm_call"][0]
@@ -1438,7 +1438,7 @@ def test_beta4_cron_wrapped_radar_fence_and_morning_duet_polish(tmp_path: Path):
     ctx = _FakeCtx(data_dir)
     pkg.register(ctx)
     st = ProactiveStore(data_dir=data_dir, sync_hermes_config=False, state_db_path=db)
-    st.update_settings({"enabled": True, "live_radar_hours": 3, "cli_read_enabled": True, "daily_message_budget": 3})
+    st.update_settings({"enabled": True, "live_radar_hours": 3, "scout_tools_enabled": True, "cli_read_enabled": True, "daily_message_budget": 3})
     st.set_deck_cards_enabled(True)
 
     pre_llm = ctx.hooks["pre_llm_call"][0]

@@ -1,45 +1,20 @@
 """Check the four packages in a disposable Hermes home, without enabling them."""
-from contextlib import contextmanager
-import errno
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import time
 
 ROOT = Path(__file__).resolve().parent
 NAMES = ["Bridge", "Browser", "Proactive", "Screen"]
-
-
-@contextmanager
-def disposable_home():
-    temp = tempfile.mkdtemp(prefix="inkbot-test-")
-    try:
-        yield temp
-    finally:
-        # A Hermes worker can finish writing its cache just as cleanup starts.
-        for attempt in range(6):
-            try:
-                shutil.rmtree(temp)
-                break
-            except FileNotFoundError:
-                if not os.path.exists(temp):
-                    break
-                if attempt == 5:
-                    raise
-            except OSError as exc:
-                if exc.errno != errno.ENOTEMPTY or attempt == 5:
-                    raise
-            time.sleep(0.1 * (attempt + 1))
 
 
 def main():
     cli = shutil.which("hermes")
     if not cli:
         raise SystemExit("Hermes CLI required")
-    with disposable_home() as temp:
+    with tempfile.TemporaryDirectory(prefix="inkbot-test-") as temp:
         plugins = Path(temp) / "hermes" / "plugins"
         plugins.mkdir(parents=True)
         env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR") if k in os.environ}

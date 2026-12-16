@@ -8,7 +8,7 @@ The inherited scheduler tests assume US Central time. Run the Python suite with 
 
 Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you.
 
-It reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses.
+Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses.
 
 Open InkBot-Proactive in the Hermes dashboard to manage this extension. Leave the original extension disabled while using InkBot-Proactive, as both provide the same tool names. Settings and history are stored separately. No existing account is migrated.
 
@@ -31,7 +31,7 @@ It does three kinds of thing. The first two post in the bot's chat. The chat sca
 - **Night-Before Heads-Up** (on, 8:30 PM). Looks at tomorrow morning's travel, weather and early plans. It speaks up at most once an evening, from its own allowance, apart from extra nudges. With **Read Mail and Calendar Directly** off it only looks when something it already knows about (an open item, a task, or a trip or event it is watching) is early tomorrow; an early event that is only in a connected calendar gets no heads-up then. Otherwise no model starts at all (see [What it costs](#what-it-costs)).
 - **Daytime Heads-Ups** (off). A quiet look across your connected apps every 2, 3 or 4 waking hours. While today's extra nudges are used up they are paused until tomorrow, and each held look writes "Held back: today's extra nudges are used." in History.
 
-**The chat scan** runs every hour and keeps the open items current.
+**The chat scan** is off by default. When enabled, it runs every hour and keeps the open items current.
 
 - It keeps track of what is left open: things you say you will do, things you are waiting on, and things the bot says it will come back to. These are kept apart from your task list, and it reads your InkBot tasks (read-only) so it never repeats one.
 - It closes an item when the chat shows it got done. You can also close, snooze, edit, drop or reopen one on the page.
@@ -61,7 +61,7 @@ The basic settings are the ones in the app and on Hermes's own settings screen. 
 
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
-| Proactivity (`enabled`) | off | Off means nothing runs and nothing is added to chats. Turning it on starts one chat scan at once (nothing is sent). |
+| Proactivity (`enabled`) | off | Off means nothing runs and nothing is added to chats. Turning it on starts a scan only if you explicitly enabled recent chat reading. |
 | **Speak Up** (`autonomy_mode`) | on (`prep`) | Off (`observe`): "Keeping track quietly. Nothing is posted until you turn Speak Up back on." No check-in or heads-up job runs, and the hourly scan uses no model. |
 | **Pause Until Tomorrow** (`paused_until`) | not paused | Nothing is posted (no check-in, heads-up or nudge) until the next midnight on the Hermes clock; it keeps track meanwhile. **Resume** ends it. `/proactivity pause` and `/proactivity resume` do the same. |
 | Morning check-in (`morning_checkin`, `checkin_time`) | on, 08:00 | See above. |
@@ -72,8 +72,9 @@ The basic settings are the ones in the app and on Hermes's own settings screen. 
 | **Extra Nudges a Day** (`daily_message_budget`) | 1 | Beyond scheduled check-ins. See Limits. |
 | Quiet hours (`quiet_start`, `quiet_end`) | 22:00–08:00 | Extra nudges wait until quiet hours end, heads-ups are skipped, and the hourly scan uses no model. A check-in set inside quiet hours still posts at its time. |
 | **Where It Tells You** (`finds_go_to`) | the chat | The chat; **Tasks › Ideas** in the InkBot app (needs the `inkbot-bridge` add-on); or **Only on the Proactivity page**, which posts nothing in chat at all, not even check-ins. A place that is not there falls back to the next one, and the app shows where finds really go. |
-| Read connected apps (`scout_tools_enabled`) | on | Check-ins and heads-ups read this bot's connected calendar, mail, Slack, Notion and docs, strictly read-only. |
-| Main bot reads your other bots (`watch_all_bots`) | on | See [What it reads](#what-it-reads). |
+| Read recent 1:1 chats (`scan_recent_chats`) | off | Allows chat scans and recent messages in check-ins. |
+| Read connected apps (`scout_tools_enabled`) | off | Check-ins and heads-ups read this bot's connected calendar, mail, Slack, Notion and docs, strictly read-only. |
+| Main bot reads your other bots (`watch_all_bots`) | off | See [What it reads](#what-it-reads). |
 | Watch For / Leave Alone (`focus_note`, `skip_note`) | empty | In your own words. |
 | **Put Overdue Items First** (Advanced; `autonomy_mode: full`) | off | Something past its date is marked **Time-sensitive** and comes first. Never during quiet hours. |
 | **Read Mail and Calendar Directly** (Advanced; `cli_read_enabled`) | off | Lets runs use `proactive_cli_read` for a strict read-only list of `gh`, `gws` and `spark` commands, with no shell. It also lets a run read mail and calendar before the model starts. |
@@ -101,10 +102,12 @@ Most settings changed in the app are also written to Hermes's `config.yaml`, and
 
 ## What it reads
 
+Reading recent chats, connected apps and all teammates is off by default. Named teammates remain an explicit selection.
+
 - **This bot's 1:1 chats:** the app, the desktop, the terminal, and a direct message on a messenger. Never group chats and channels, scheduled jobs and their results, or helper agents. A chat it cannot place counts as a group on a messenger and as your own on your machine, so a private note never lands in a group.
 - **Its connected apps,** read-only, during check-ins and heads-ups: calendar, mail, Slack, Notion, docs and memory, through whatever this bot has connected.
 - **Your InkBot tasks and Tasks › Ideas,** read-only, so it never repeats what is already on your list.
-- **On your main bot, your other bots** (16 at most, unless you name some): what each said after its own scheduled jobs that you have not answered, and its tasks waiting on you. The hourly scan also reads new messages in your 1:1 chats with up to 6 of them, to keep their open items current. **Main bot reads your other bots** turns this off; a bot that is not the main one reads only the bots you name for it.
+- **On your main bot, your other bots** (16 at most, unless you name some): what each said after its own scheduled jobs that you have not answered, and its tasks waiting on you. With recent chat reading enabled, the hourly scan also reads new messages in your 1:1 chats with up to 6 of them, to keep their open items current. **Main bot reads your other bots** turns this off; a bot that is not the main one reads only the bots you name for it.
 - **With Read Mail and Calendar Directly on:** read-only `gh`, `gws` and `spark` commands.
 
 Secrets (passwords, keys, codes) are masked before any text reaches a model. What it reads goes only to the model your bot already uses, or to the small model you set for the hourly scan.

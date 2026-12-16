@@ -91,6 +91,7 @@ _TAPS = (
 FLIGHTS_SCHEMA = {
     "name": FLIGHTS_TOOL,
     "description": (
+        "Skip this optional display tool if the user requests text, a table or no cards. "
         "Show the user flights as flight cards in the InkBot app: airline, route, times, stops, cabin, fare, bag and "
         "change rules, with Book and Watch Price on each. Use it only after you have really looked fares up on an "
         "airline's or a booking site's pages (the browser, search or page extract) for the trip the user asked about. "
@@ -191,6 +192,7 @@ FLIGHTS_SCHEMA = {
 HOTELS_SCHEMA = {
     "name": HOTELS_TOOL,
     "description": (
+        "Skip this optional display tool if the user requests text, a table or no cards. "
         "Show the user hotels as hotel cards in the InkBot app: photo, name, area, stars, guest rating, nightly rate "
         "and total, cancellation and breakfast, on a map when you give the coordinates, with Book and Watch Price on "
         "each. Use it only after you have really looked rooms up on a hotel's or a booking site's pages (the browser, "

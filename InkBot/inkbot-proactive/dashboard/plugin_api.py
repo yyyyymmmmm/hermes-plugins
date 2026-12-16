@@ -356,7 +356,7 @@ def patch_settings(body: SettingsPatch) -> Dict[str, Any]:
     out: Dict[str, Any] = {"ok": True, "settings": settings}
     # [proactivity-080] Turning it on starts one chat scan at once (it never posts), so every way of
     # turning it on shows something before the first check-in.
-    if not was_on and bool(settings.get("enabled")):
+    if not was_on and settings.get("enabled") and settings.get("scan_recent_chats") is True:
         started, _ = _start_check(st)
         out["first_scan_started"] = started
     out["status"] = st.get_status(inbox=_where(st))

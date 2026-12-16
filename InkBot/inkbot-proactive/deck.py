@@ -176,7 +176,7 @@ def _join(parts: Sequence[str]) -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def checked_words(*, has_sources: bool = False, bots_read: int = 0, sources: Optional[Sequence[str]] = None) -> str:
+def checked_words(*, read_chats: bool = True, has_sources: bool = False, bots_read: int = 0, sources: Optional[Sequence[str]] = None) -> str:
     """What an all-clear line may truthfully say was checked.
 
     [proactivity-080] With *sources* it names those kinds of app ("your calendar and Slack");
@@ -186,7 +186,7 @@ def checked_words(*, has_sources: bool = False, bots_read: int = 0, sources: Opt
         parts.extend(source_words(sources))
     elif has_sources:
         parts.append("your mail and calendar")
-    parts.append("your chats and tasks")
+    parts.append("your chats and tasks" if read_chats else "your tasks")
     if bots_read > 0:
         parts.append(f"{bots_read} other bot{'s' if bots_read != 1 else ''}")
     return _join(parts)
@@ -240,6 +240,7 @@ def checkin_instructions(
     slot: str = "morning",
     deck_cards: bool = True,
     scout_tools: bool = True,
+    read_chats: bool = True,
     cli_read: bool = False,
     cli_programs: Sequence[str] = (),
     user_active: bool = False,
@@ -323,9 +324,9 @@ def checkin_instructions(
     )
 
     if sources is not None:
-        checked = checked_words(sources=sources if scout_tools else (), bots_read=bots_read)
+        checked = checked_words(read_chats=read_chats, sources=sources if scout_tools else (), bots_read=bots_read)
     else:
-        checked = checked_words(has_sources=has_sources and scout_tools, bots_read=bots_read)
+        checked = checked_words(read_chats=read_chats, has_sources=has_sources and scout_tools, bots_read=bots_read)
     if is_morning and (all_clear or is_manual):
         when = "right now" if is_manual else "today"
         lines.append(

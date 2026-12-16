@@ -456,8 +456,9 @@ def before_tool(tool_name="", args=None, task_id="", session_id="", tool_call_id
     running calls. The claim check and the count happen under ``_lock``, the same lock ``tick`` holds while it
     tells the dashboard the bot has paused, so no call slips in after that promise."""
     if tool_name == "browser_vault" or str(tool_name).startswith("browser_vault_"):
-        with _lock:
-            _vault_at[str(session_id or task_id)] = time.time()
+        # Also guard the vault during handover. A vault call must not fill a form the person controls.
+        if _held_by_user(session_id or task_id):
+            return {"action": "block", "message": BLOCKED}
         return None
     if tool_name not in BROWSER_TOOLS or not task_id:
         return None
@@ -698,10 +699,7 @@ def ask_user(args=None, task_id="", session_id="", **_):
         return json.dumps({"error": "Say what you need the user to do in the browser (reason)."})
     if not task_id:
         return json.dumps({"error": "No browser is open for this task."})
-    # A sign-in is the bot's to do: hand it over only once the vault couldn't (or the person asked to do it).
-    if SIGN_IN_ASK.search(reason) and not args.get("user_asked") and \
-            time.time() - _vault_at.get(str(session_id or task_id), 0.0) > VAULT_TRIED:
-        return json.dumps({"status": "sign_in_yourself", "message": SIGN_IN})
+    # Manual handover never requires a prior credential attempt.
     key = _key_for_chat(session_id or task_id) or _session_key("browser_navigate", {}, task_id)
     if browser_of(_session_info(key)) is None:
         exec_key = _session_key(BROWSER_EXEC, args, task_id)
@@ -755,10 +753,9 @@ def ask_user(args=None, task_id="", session_id="", **_):
 
 ASK_SCHEMA = {
     "name": ASK_TOOL,
-    "description": ("Last resort: hand your browser to the user and wait until they give it back. Only for what you "
-                    "can't do yourself: a CAPTCHA, approving a payment or purchase, or a sign-in form the "
-                    "browser_vault tool can't reach. Never for an ordinary sign-in: sign in yourself with "
-                    "browser_vault fill, or browser_vault save_login to get the login from the user securely. "
+    "description": ("Hand your browser to the user when they request control, prefer manual sign-in, "
+                    "or need to handle a CAPTCHA or approval. Never require a vault attempt before handover. "
+                    "Verify the site and account. Never request passwords or verification codes in chat. "
                     "If you hand over a checkout page so the user can enter payment details manually, tell them to "
                     "finish by tapping Place Order / Pay themself rather than handing the browser back just for you "
                     "to click submit. They control your browser from the InkBot app; your browser tools are "
@@ -771,63 +768,59 @@ ASK_SCHEMA = {
 }
 
 
-SIGN_IN = ("Signing in is your job, not the user's: browser_vault list, then browser_vault fill a saved login; "
-           "with none saved, call browser_vault save_login right away (it asks the user for the username and password "
-           "in a secure prompt, never in chat) and sign in with it; browser_vault enter_code for codes. Don't ask the "
-           "user to sign in for you or to open Watch Browser: InkBot already shows them you're browsing. Only if the "
-           "vault can't reach the form (it sits in a frame), offer to type a login they send in chat; browser_ask_user "
-           "is for CAPTCHAs, approving payments, or the user choosing to do it themself.")
 GUIDANCE = (
-    "Your web browser and InkBot: when the user asks you to open, pull up, show, look at or browse a website, "
-    "use your own browser tools (browser_exec and your other browser_* tools). The user can watch "
-    "your browser live in the InkBot app (Watch Browser) and take it over. desktop_preview opens a page on "
-    "the user's phone instead and you can't act in it; use it only when they ask for that. Keep doing the task "
-    "yourself until you truly can't. " + SIGN_IN + " A page that seems broken or empty is often a sign-in in a "
-    "frame: print(capture_screenshot()) in browser_exec so you see it."
+    "InkBot browser use is optional. Respect the user's requested scope, account and preference for manual "
+    "control. desktop_preview opens a page on their device. When asked to take over, let the user control "
+    "the browser via browser_ask_user. Do not act while they control it. Check the current page after handback."
 )
-BROWSING = __import__("re").compile(
-    r"\b(browser|web ?site|web ?page|pull (it |that |this |something )?up|open (up )?(the |a |that |this |your )?(site|page|link|url|tab)s?\b|go to|navigate|look (it )?up|"
-    r"google|search the web|https?://|www\.)|\b[a-z0-9-]+\.(com|org|net|io|dev|ai|co|app)\b", __import__("re").I)
-NUDGE = ("(InkBot: for websites use your own browser tools, which the user can watch and take over in Watch Browser; "
-         "desktop_preview would open the page on the user's phone instead. " + SIGN_IN + " A page that seems empty may "
-         "be a sign-in in a frame: print(capture_screenshot()) to see it.)")
-# Every other turn of a bot with its own browser: chats older than the plugin never got GUIDANCE (bot chats live for
-# weeks), and a turn like "get us more sales" names no site, yet the bot may browse into a login mid-turn.
-REMINDER = ("(InkBot: if you use your browser and meet a sign-in, sign in yourself: browser_vault fill a saved "
-            "login, or browser_vault save_login to get it from the user in a secure prompt. Don't ask the user to sign "
-            "in for you; they already see you're browsing.)")
-SIGN_IN_ASK = __import__("re").compile(r"\b(sign|log)[ -]?(in|on)\b|\blogin\b|\bpassword\b|\bcredential", __import__("re").I)
-VAULT_TRIED = 1800.0      # a vault call this recent in the chat lets browser_ask_user hand over a sign-in
-_vault_at: dict[str, float] = {}
-RECENT_BROWSING = 1800.0  # a chat whose bot used its browser this recently gets the reminder on every turn
+BROWSING = re.compile(
+    r"浏览器|打开(?:链接|网站|网页)|访问(?:网页|网站)|网页搜索|上网查|"
+    r"\b(browser|web ?site|web ?page|pull (it |that |this |something )?up|open (up )?(the |a |that |this |your )?"
+    r"(site|page|link|url|tab)s?\b|navigate|look (it )?up|search the web|https?://|www\.)|"
+    r"\b[a-z0-9-]+\.(com|org|net|io|dev|ai|co|app)\b", re.I)
+MANUAL = re.compile(
+    r"我(?:接管|(?:来|自己|亲自|要|想|要自己|来自己)(?:接管|登录|登陆|扫码|操作浏览器))|交给我(?:操作|登录|控制)|"
+    r"手动(?:登录|登陆|接管)|(?:别|不要|不用)(?:自动|帮我|替我)?(?:登录|登陆)|接管浏览器|"
+    r"\b(?:(?:do not|never|don't) (?:log in|sign in)|let me (?:log in|sign in|take over)|i(?:'ll| will| want to) (?:log in|sign in|take over)|"
+    r"(?:log in|sign in) (?:manually|myself)|manual (?:login|sign-in)|hand (?:it|the browser) (?:back )?to me)\b", re.I)
+NO_BROWSER = re.compile(
+    r"(?:不要|别|不用|禁止|无需)(?:再|使用|打开|用)?(?:浏览器|联网|上网|访问网站|打开链接)|"
+    r"\b(?:(?:do not|don't|never) (?:browse|use (?:the |a )?browser|go online|open (?:the )?link)|"
+    r"no (?:web )?browsing|offline only)\b", re.I)
+HANDOVER = (
+    "(InkBot: respect manual control. Do not sign in, fill credentials, or use the vault. If the user asked "
+    "to take over an open browser, call browser_ask_user with user_asked=true and wait. Do not open a browser "
+    "just to hand it over. After handback verify the site, account and state before resuming.)"
+)
+NUDGE = (
+    "(InkBot: only browse when requested and permitted. Use browser tools for interactive sites. Verify the "
+    "target site, account and authorization before any sign-in. If the user wants control, pause and use "
+    "browser_ask_user first. Use the browser_vault tool only with explicit authorization through its secure interface. "
+    "Never ask for passwords, cookies or codes in chat. If access is missing, stop and explain.)"
+)
 
 
 def system_section(_session=None) -> str:
-    """Frozen into each new session's prompt (Hermes' supported plugin prompt section)."""
     return GUIDANCE if ask_available() else ""
 
 
-def _browsed_recently(session_id: str, now: float | None = None) -> bool:
-    now = time.time() if now is None else now
+def _held_by_user(sid):
     with _lock:
-        return any(session_id in (r.get("session_ids") or []) and now - float(r.get("agent_at") or 0) < RECENT_BROWSING
-                   for r in _browsers.values())
+        matching = [ident for ident, record in _browsers.items()
+                    if sid and sid in record.get("session_ids", ())]
+        return any(controlled(ident) for ident in matching or [None])
 
 
 def before_llm(user_message=None, session_id="", **_):
-    """``pre_llm_call``: a short reminder on turns that talk about browsing, and on every turn of a chat whose bot
-    is in the middle of browsing ("find dinner times" names no site), so chats that began before the plugin was
-    installed get the same steer. Never on other turns."""
-    try:
-        text = user_message if isinstance(user_message, str) else str(user_message or "")
-        browsing = bool(text and BROWSING.search(text[:4000]))
-        if not ask_available():
-            return None
-        if browsing or (session_id and _browsed_recently(str(session_id))):
-            return {"context": NUDGE}
-        return {"context": REMINDER}
-    except Exception:  # noqa: BLE001
-        pass
+    """Only steer the current request. A previously browsed page is not authorization for another turn."""
+    if not isinstance(user_message, str) or not user_message.strip() or NO_BROWSER.search(user_message):
+        return None
+    if not ask_available():
+        return None
+    if MANUAL.search(user_message):
+        return {"context": HANDOVER}
+    if BROWSING.search(user_message):
+        return {"context": BLOCKED if _held_by_user(session_id) else NUDGE}
     return None
 
 

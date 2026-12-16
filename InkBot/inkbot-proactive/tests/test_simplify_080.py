@@ -195,7 +195,7 @@ def test_quiet_hours_clash_and_schedule_trouble_include_the_night_before_heads_u
 # ── 2. Extra nudges: reset at local midnight; held looks say so in History ───────────────────────
 
 def test_extra_nudges_reset_at_local_midnight_and_held_looks_write_history(tmp_path):
-    st = _store(tmp_path, "nudge", daily_message_budget=1, live_radar_hours=3)
+    st = _store(tmp_path, "nudge", daily_message_budget=1, live_radar_hours=3, scout_tools_enabled=True)
     late = datetime(2026, 6, 11, 4, 0, tzinfo=timezone.utc)          # Wed 11:00 PM Chicago
     _said_nudge(st, late)
     nb = st.nudge_budget(now=late + timedelta(minutes=30))
@@ -394,7 +394,10 @@ def test_paused_until_patch_and_first_scan_on_enable_over_the_api(tmp_path, monk
         reconcile=lambda *a, **kw: {}, bot_home=lambda: None, refresh_gates=lambda *a, **kw: {}))
 
     first = client.patch("/p/settings", json={"enabled": True}).json()
-    assert first["first_scan_started"] is True
+    assert not first.get("first_scan_started") and not runs
+    client.patch("/p/settings", json={"enabled": False})
+    allowed = client.patch("/p/settings", json={"enabled": True, "scan_recent_chats": True}).json()
+    assert allowed["first_scan_started"] is True
     # Only the switch from off to on starts it.
     assert "first_scan_started" not in client.patch("/p/settings", json={"checkin_time": "07:30"}).json()
     paused = client.patch("/p/settings", json={"paused_until": "tomorrow"}).json()
@@ -404,7 +407,7 @@ def test_paused_until_patch_and_first_scan_on_enable_over_the_api(tmp_path, monk
 
 
 def test_only_on_the_proactivity_page_posts_nothing(tmp_path):
-    st = _store(tmp_path, "page", finds_go_to="page", live_radar_hours=3)
+    st = _store(tmp_path, "page", finds_go_to="page", live_radar_hours=3, scout_tools_enabled=True)
     cron = _Cron()
     states = checkin.reconcile(st, cron_jobs=cron, home=tmp_path / "home_page")
     assert states == {"morning": "off", "midday": "off", "evening": "off", "radar": "off"} and cron.jobs == {}
@@ -567,7 +570,7 @@ def test_a_bare_no_need_is_not_a_dislike():
 def test_radar_alert_is_offered_only_inside_heads_up_runs(tmp_path):
     ctx = base._FakeCtx(tmp_path / "fence")
     pkg.register(ctx)
-    st = _store(tmp_path, "fence", live_radar_hours=3, daily_message_budget=3)
+    st = _store(tmp_path, "fence", live_radar_hours=3, scout_tools_enabled=True, daily_message_budget=3)
     check = ctx.tools["proactive_radar_alert"]["check_fn"]
     alert_fn = ctx.tools["proactive_radar_alert"]["handler"]
     assert check() is False                       # an ordinary chat never sees it
@@ -598,7 +601,7 @@ def test_active_days_rule_covers_every_check_in_and_heads_up(tmp_path):
 
     ctx = base._FakeCtx(tmp_path / "days")
     pkg.register(ctx)
-    _store(tmp_path, "days", checkin_days="weekdays", live_radar_hours=3)
+    _store(tmp_path, "days", checkin_days="weekdays", live_radar_hours=3, scout_tools_enabled=True)
     saturday = datetime(2026, 6, 13, 15, 0, tzinfo=timezone.utc)
     with mock.patch.object(policy, "utc_now", lambda: saturday):
         out = ctx.hooks["pre_llm_call"][0](user_message=turns.radar_prompt(), session_id="cr_s", turn_id="s1", platform="cron")
@@ -617,9 +620,9 @@ def test_watch_bots_follows_config_like_every_other_setting_and_versions_agree(t
         cfg = st.get_settings()
     assert cfg["paused_until"] == "" and cfg["checkin_time"] == "06:00" and cfg["morning_checkin"] is False
 
-    assert policy.BETA_VERSION == "0.8.0-beta.4"
+    assert policy.BETA_VERSION == "0.8.0-beta.5"
     yaml_text = (PLUGIN_DIR / "plugin.yaml").read_text(encoding="utf-8")
-    assert 'version: "0.8.0-beta.4"' in yaml_text and "- proactive_not_this" in yaml_text
+    assert 'version: "0.8.0-beta.5"' in yaml_text and "- proactive_not_this" in yaml_text
 
 
 # ── Review fixes: settings reads, Undo, the morning retry, the upgrade ──────────────────────────

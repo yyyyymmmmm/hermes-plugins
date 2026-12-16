@@ -791,7 +791,7 @@ def test_when_the_model_fails_the_chats_are_read_again_next_time(tmp_path):
                         ("assistant", "Understood.", NOW_UTC - timedelta(hours=3) + timedelta(seconds=30))])
     conn.close()
     st = _make_store(tmp_path, state_db_path=db)
-    st.update_settings({"enabled": True})
+    st.update_settings({"enabled": True, "scan_recent_chats": True})
 
     failed = sweep.run_signal_sweep(st, llm=_FakeLlm(fail=True), now_utc=NOW_UTC, now_local=NOW_LOCAL)
     assert failed["ran"] is True and failed["scan_held"] == "model_failed"
@@ -818,7 +818,7 @@ def test_chats_wait_through_quiet_hours_instead_of_being_half_read(tmp_path):
     _chat(conn, "own", [("user", "Let me think about the venue options overnight.", NOW_UTC - timedelta(hours=2))])
     conn.close()
     st = _make_store(tmp_path, state_db_path=db)
-    st.update_settings({"enabled": True})
+    st.update_settings({"enabled": True, "scan_recent_chats": True})
     llm = _FakeLlm(scan={"open_loops": [], "resolved_loop_ids": [], "offers": []})
     night = datetime(2026, 3, 4, 23, 30, tzinfo=CHICAGO)
     held = sweep.run_signal_sweep(st, llm=llm, now_utc=night.astimezone(timezone.utc), now_local=night)
@@ -834,7 +834,7 @@ def test_an_item_is_closed_when_the_chat_shows_it_got_done(tmp_path):
     _chat(conn, "own", [("user", "The shelving quote came in this morning, all good.", NOW_UTC - timedelta(hours=2))])
     conn.close()
     st = _make_store(tmp_path, state_db_path=db)
-    st.update_settings({"enabled": True})
+    st.update_settings({"enabled": True, "scan_recent_chats": True})
     shown, _ = st.add_loop(kind="waiting_on", title="Waiting on the shelving quote", counterparty="Acme")
     other, _ = st.add_loop(kind="commitment", title="Send the signed lease back")
     seen: Dict[str, Any] = {}
@@ -1283,7 +1283,7 @@ def test_the_turn_handed_to_the_bot_only_reads(tmp_path):
     ctx = _FakeCtx(tmp_path / "p")
     pkg.register(ctx)
     store = ProactiveStore(data_dir=tmp_path / "p", sync_hermes_config=False)
-    store.update_settings({"enabled": True})
+    store.update_settings({"enabled": True, "scan_recent_chats": True})
     pre_llm, pre_tool = ctx.hooks["pre_llm_call"][0], ctx.hooks["pre_tool_call"][0]
     turn = chat.hand_off_text([{"title": "Send the signed lease back", "summary": "Due today."}], {})
 
@@ -1558,7 +1558,7 @@ def test_the_page_is_told_the_next_check_in_the_last_one_and_what_waits(tmp_path
 
 def test_what_the_log_says_is_in_plain_words(tmp_path):
     st = _on(tmp_path)
-    st.update_settings({"live_radar_hours": 3})
+    st.update_settings({"live_radar_hours": 3, "scout_tools_enabled": True})
     st.reset_calibration("follow_up")
     st.reset_calibration(None)
     lines = [row["summary"] for row in st.list_audit(limit=20)]
@@ -1717,13 +1717,15 @@ def test_manifest_settings_and_scanner_with_real_hermes():
     from hermes_cli.plugins_settings.fields import plugin_settings_fields
 
     dash = json.loads((PLUGIN_DIR / "dashboard" / "manifest.json").read_text(encoding="utf-8"))
-    # 0.8: the web page is called "Proactivity" (the native Settings page keeps "(Beta)").
-    assert dash["name"] == "inkbot-proactive" and dash["label"] == "Proactivity" and dash["tab"]["path"] == "/proactive"
+    # InkBot uses a dedicated route and label.
+    assert dash["name"] == "inkbot-proactive" and dash["label"] == "InkBot-Proactive" and dash["tab"]["path"] == "/inkbot-proactive"
     for key in ("entry", "css", "api"):
         assert (PLUGIN_DIR / "dashboard" / dash[key]).is_file()
 
     by_key = {f["key"]: f for f in plugin_settings_fields("inkbot-proactive", PLUGIN_DIR)}
     assert by_key["enabled"]["type"] == "boolean"
+    for key in ("scout_tools_enabled", "scan_recent_chats", "watch_all_bots"):
+        assert by_key[key]["default"] is False
     assert by_key["autonomy_mode"]["choices"] == ["observe", "prep", "full"]
     for key in ("morning_checkin", "checkin_time", "checkin_days", "midday_checkin", "scout_tools_enabled",
                 "cli_read_enabled", "scan_recent_chats", "scan_lookback_hours", "finds_go_to", "daily_message_budget",
@@ -1834,6 +1836,7 @@ def test_chief_of_staff_scout_fenced_to_read_only_and_allows_deck_and_mcp_reads(
     pkg.register(ctx)
     ctx.commands["proactivity"]["handler"]("on")
     st = ProactiveStore(data_dir=tmp_path / "scout_fence", sync_hermes_config=False)
+    st.update_settings({"scout_tools_enabled": True})
     st.set_deck_cards_enabled(True)
 
     scout_msg = pkg.turns.checkin_envelope("morning")

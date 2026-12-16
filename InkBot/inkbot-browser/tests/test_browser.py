@@ -422,28 +422,35 @@ class AgentTests(unittest.TestCase):
     def test_browsing_turns_get_the_browser_steer_and_others_dont(self):
         for text in ("Pull up something in a web browser", "open bestbuy.com", "go to https://x.test", "look it up on google", "open the link", "pull something up"):
             self.assertEqual(self.agent.before_llm(user_message=text), {"context": self.agent.NUDGE}, text)
-        # Other turns get only the short sign-in reminder: the bot may still browse into a login mid-turn.
-        for text in ("what's the weather like", "summarize my inbox", "open the pod bay doors? no, write a poem"):
-            self.assertEqual(self.agent.before_llm(user_message=text), {"context": self.agent.REMINDER}, text)
         self.assertIn("desktop_preview", self.agent.system_section({}))
         self.assertLessEqual(len(self.agent.system_section({})), 1200)
-        # A chat whose bot is mid-browsing gets it on every turn, whatever the words.
         self.agent.after_tool(tool_name="browser_navigate", args={}, task_id="task-1", session_id="chat-1")
-        self.assertEqual(self.agent.before_llm(user_message="find dinner times for sunday", session_id="chat-1"), {"context": self.agent.NUDGE})
-        self.assertEqual(self.agent.before_llm(user_message="find dinner times for sunday", session_id="chat-2"), {"context": self.agent.REMINDER})
+        for text in ("what's the weather like", "summarize my inbox", "你好", "不用浏览器", "不要联网，概括 example.com",
+                     "do not browse https://example.com", "find dinner times for sunday", None):
+            for chat in ("chat-1", "chat-2"):
+                self.assertIsNone(self.agent.before_llm(user_message=text, session_id=chat), text)
+        self.assertEqual(self.agent.before_llm(user_message="打开网页"), {"context": self.agent.NUDGE})
 
-    def test_a_bot_signs_in_itself_before_handing_a_sign_in_over(self):
-        for text in (self.agent.GUIDANCE, self.agent.NUDGE, self.agent.REMINDER, self.agent.ASK_SCHEMA["description"]):
-            self.assertIn("browser_vault save_login", text)
-        self.assertLessEqual(len(self.agent.GUIDANCE), 1200)
-        self.agent.after_tool(tool_name="browser_navigate", args={}, task_id="task-1", session_id="chat-1")
-        refused = json.loads(self.agent.ask_user({"reason": "Please sign in to Microsoft Ads"}, task_id="task-1", session_id="chat-1"))
-        self.assertEqual(refused["status"], "sign_in_yourself")
-        self.assertIn("browser_vault save_login", refused["message"])
-        # Once the vault has been tried in this chat (or the person asked to do it), the hand-over goes ahead.
-        self.agent.before_tool(tool_name="browser_vault_save_login", args={}, task_id="task-1", session_id="chat-1")
-        self.assertNotEqual(self.agent._vault_at.get("chat-1"), None)
-        self.assertNotIn("chat-2", self.agent._vault_at)
+    def test_manual_handover_has_priority_without_a_vault_attempt(self):
+        from unittest.mock import patch
+        for text in ("浏览器让我自己登录", "我来接管", "我自己扫码", "不要自动登录", "let me sign in",
+                     "I'll take over", "open the website, I want to log in myself"):
+            self.assertEqual(self.agent.before_llm(user_message=text), {"context": self.agent.HANDOVER}, text)
+        self.assertNotIn("browser_vault", self.agent.HANDOVER)
+        self.assertNotIn("browser_vault", self.agent.GUIDANCE)
+        with patch.object(self.agent, "_track", return_value=None) as track:
+            result = json.loads(self.agent.ask_user({"reason": "Sign in manually", "user_asked": True},
+                                                    task_id="task-1", session_id="chat-1"))
+            track.assert_called_once()
+            self.assertIn("error", result)
+
+    def test_vault_blocked_during_manual_control(self):
+        from unittest.mock import patch
+        with patch.object(self.agent, "controlled", return_value=True):
+            self.assertEqual(self.agent.before_llm(user_message="open the link"), {"context": self.agent.BLOCKED})
+            for name in ("browser_vault", "browser_vault_fill"):
+                self.assertEqual(self.agent.before_tool(tool_name=name, session_id="chat-1")["action"], "block")
+        self.assertIsNone(self.agent.before_tool(tool_name="browser_vault", session_id="chat-1"))
 
     def test_state_and_profiles_are_opt_in(self):
         from unittest.mock import patch
@@ -688,12 +695,10 @@ class NewHermesTests(unittest.TestCase):
         self.assertIn("task-1", self.hermes.touched)
         self.assertEqual(set(self.hermes.touched), {"task-1"})  # only ever the session that exists
 
-    def test_the_vault_tool_counts_as_a_sign_in_attempt(self):
+    def test_manual_sign_in_can_time_out_without_attempting_vault_access(self):
         self.local_session("task-1")
         self.agent.after_tool(tool_name="browser_exec", args={}, task_id="task-1", session_id="chat-1")
         self.agent.tick()
-        self.assertEqual(json.loads(self.agent.ask_user({"reason": "Sign in to the shop"}, task_id="task-1", session_id="chat-1"))["status"], "sign_in_yourself")
-        self.agent.before_tool(tool_name="browser_vault", args={"action": "fill"}, task_id="task-1", session_id="chat-1")
         self.agent.ASK_LIMIT = 1.5
         self.assertEqual(json.loads(self.agent.ask_user({"reason": "Sign in to the shop"}, task_id="task-1", session_id="chat-1"))["status"], "not_taken")
 
@@ -736,7 +741,7 @@ class NewHermesTests(unittest.TestCase):
         browser_vault_* tools; 0.22.6 and newer have no browser_navigate family."""
         import re
         actions = {"list", "fill", "save_login", "enter_code", "unlock"}
-        for text in (self.agent.GUIDANCE, self.agent.NUDGE, self.agent.REMINDER, self.agent.SIGN_IN,
+        for text in (self.agent.GUIDANCE, self.agent.NUDGE, self.agent.HANDOVER,
                      self.agent.ASK_SCHEMA["description"], self.agent.BLOCKED):
             self.assertEqual(re.findall(r"browser_vault_\w+", text), [], text)
             self.assertNotIn("browser_navigate", text)

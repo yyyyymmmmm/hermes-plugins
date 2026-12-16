@@ -798,7 +798,7 @@ def _scan_recent_chats(
     door: Any = None,
 ) -> Dict[str, Any]:
     out = _new_scan_result()
-    if not settings.get("scan_recent_chats", True):
+    if not settings.get("scan_recent_chats", False):
         return out
     db_path = state_db_path if state_db_path is not None else store.resolve_state_db_path()
     if db_path is None:
@@ -906,7 +906,7 @@ def _scan_teammate_bots(
     door: Any = None,
 ) -> None:
     """Scan watched teammate bots' 1:1 chats and unacknowledged scheduled reports for Open Items."""
-    if home is None or not settings.get("scan_recent_chats", True):
+    if home is None or not settings.get("scan_recent_chats", False):
         return
     if llm_wanted and not use_llm:
         return

@@ -485,7 +485,7 @@ def register(ctx) -> None:
         """Why a daytime heads-up does not look at all (before any read), or ''."""
         skip_reason = ""
         held_line = ""
-        if not settings.get("scout_tools_enabled", True):
+        if not settings.get("scout_tools_enabled", False):
             skip_reason = "Connected app reading is off"
         elif not clock.is_active_day(now_local.date(), str(settings.get("checkin_days") or "daily")):
             skip_reason = "Today is not an active day"
@@ -1051,6 +1051,8 @@ def register(ctx) -> None:
                 max_radar_alerts=1,
                 deny_all=ft.deny_all,
                 mcp_read_only_lookup=_mcp_read_only_lookup,
+                connected_reads=settings.get("scout_tools_enabled") is True,
+                chat_reads=settings.get("scan_recent_chats") is True,
             )
             verdict = fence.check(
                 name,
@@ -1641,7 +1643,7 @@ def register(ctx) -> None:
             was_on = _enabled()
             store.update_settings({"enabled": True}, actor="slash_command")
             _reconcile_checkins()
-            scanning = (not was_on) and _start_first_scan()
+            scanning = not was_on and store.get_settings().get("scan_recent_chats") is True and _start_first_scan()
             st = store.get_status(inbox=inbox.describe(store, ideas_inbox, chat_door))
             return (
                 "Proactivity (Beta) is ON.\n"

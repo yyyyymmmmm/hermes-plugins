@@ -61,6 +61,8 @@ class FenceConfig:
     not_allowed: frozenset[str] = frozenset()
     # Optional runtime lookup `(server, tool) -> Optional[bool]` from Hermes MCP readOnlyHint metadata.
     mcp_read_only_lookup: Optional[Callable[[str, str], Optional[bool]]] = None
+    connected_reads: bool = True
+    chat_reads: bool = True
 
 
 # Exact-name hard denies: shell, file mutation, messaging, cron mutation, browser control,
@@ -446,6 +448,12 @@ def check(
             deck_calls=deck_calls,
             run_override=run,
         )
+
+    # Check the effective inner tool after unwrapping deferred calls.
+    if low == "session_search" and not cfg.chat_reads:
+        return Verdict(False, "Recent chat reading is off.")
+    if not cfg.connected_reads and (low not in HARD_ALLOW_TOOLS or low.startswith("honcho_")):
+        return Verdict(False, "Connected app reading is off.")
 
     # 4. Hard-allowed read-only built-ins.
     if name in HARD_ALLOW_TOOLS or low in HARD_ALLOW_TOOLS:

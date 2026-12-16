@@ -1,9 +1,9 @@
 name: inkbot-proactive
-version: "0.8.0-beta.4"
+version: "0.8.0-beta.5"
 manifest_version: 2
 kind: standalone
 label: "InkBot-Proactive"
-description: "Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you. It reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses."
+description: "Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you. Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses."
 author: InkBot
 license: MIT
 requires_hermes: ">=0.22"
@@ -96,12 +96,12 @@ config_schema:
     description: "chat = in this bot's chat (recommended). ideas = finds go to Tasks › Ideas in the InkBot app. page = Only on the Proactivity page: nothing is posted in chat, not even check-ins. A place that is not there falls back to the next one."
   scout_tools_enabled:
     type: bool
-    default: true
+    default: false
     label: "Read connected apps (read-only)"
     description: "Lets check-ins and heads-ups read this bot's connected calendar, mail, Slack, Notion and docs, strictly read-only, so what it raises cites real dates and documents."
   watch_all_bots:
     type: bool
-    default: true
+    default: false
     label: "Main bot reads your other bots"
     description: "On the main bot, check-ins also read what your other bots reported that you have not answered, and their tasks waiting on you (read-only), so you hear it once. Name bots under Advanced to read only those."
   focus_note:
@@ -152,7 +152,7 @@ config_schema:
     description: "Off: fixed rules only, at no model cost."
   scan_recent_chats:
     type: bool
-    default: true
+    default: false
     advanced: true
     label: "Read your recent 1:1 chats"
     description: "Reads new human messages in your private chats with this bot (including Bot Chat). Never reads group chats, scheduled jobs, or helper agents."

@@ -112,3 +112,22 @@ def test_show_cards_note_runs_in_unified_gateway_bot_chat(tmp_path, monkeypatch)
     state["key"] = "agent:main:local:dm:20260927_113041_4cf885"
     state["env"] = {"HERMES_CRON_SESSION": "1"}
     assert plugin.pre_llm_call(platform="desktop", user_message="Find me a black t-shirt", conversation_history=[]) is None
+
+
+def test_format_request_takes_precedence_even_after_recent_card_hint(tmp_path):
+    history = [{"role": "user", "api_content": show_cards.note(True, True)}]
+    for request in ("酒店只要文字", "比价用 Markdown 表格", "请不要再给我发商品卡片", "不要卡片",
+                    "表格", "纯文字就好", "Show me a table", "No cards please", "text-only comparison"):
+        assert note(tmp_path, user_message=request, conversation_history=history) == show_cards.FORMAT_NOTE
+    assert "required approvals" in show_cards.FORMAT_NOTE
+    assert "order confirmations" in show_cards.FORMAT_NOTE
+
+
+def test_format_request_is_not_a_persistent_preference_or_an_action(tmp_path):
+    history = [{"role": "user", "api_content": show_cards.FORMAT_NOTE}]
+    for request in ("找酒店", "不要用表格，发卡片", "请发商品卡片", "Can I pay with a card?"):
+        assert note(tmp_path, user_message=request, conversation_history=history).startswith(show_cards.MARK)
+    assert note(tmp_path, user_message="[InkBot order o-abcdef12: cancel] no cards") is None
+    assert note(tmp_path, user_message="不要卡片", travel=False, shopping=False) is None
+    assert note(tmp_path, user_message="text only", platform="cron") is None
+    assert note(tmp_path, user_message="不要卡片", parent_session_id="child") is None

@@ -18,7 +18,9 @@ from pathlib import Path
 SWITCH = "ask-cards.off"
 MARK = "[InkBot app note, not from the person:"
 NOTE = (
-    MARK + " here a question asked with the `clarify` tool appears as a card they answer with one tap. When you "
+    MARK + " here a question asked with the `clarify` tool appears as a card they answer with one tap. "
+    "If the user declines cards, use plain text for optional questions, preserving all required approvals. "
+    "Otherwise, when you "
     "need their answer before you can carry on (which of two things they meant, a choice that changes what you do "
     "next, a detail you can't look up), always write a short plain-text explanation in your reply first (what you "
     "found, what you're proposing, and what each option means) so they can read the context above the card and know "

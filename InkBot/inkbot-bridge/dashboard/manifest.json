@@ -2,7 +2,7 @@
   "name": "inkbot-bridge",
   "label": "InkBot-Bridge",
   "description": "InkBot 移动互联",
-  "version": "0.9.102",
+  "version": "0.9.105",
   "icon": "Smartphone",
   "tab": {
     "hidden": true

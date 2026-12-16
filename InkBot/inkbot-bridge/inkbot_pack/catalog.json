@@ -1,0 +1,312 @@
+{
+  "items": {
+    "AGENTS.md": {
+      "category": "prompt",
+      "history": {
+        "5c1debe791d9fda96b837d41b4a28ffe754eb479a992e52d4d60a898834f5c0c": "1.0.0",
+        "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6": "1.0.1"
+      },
+      "sha256": "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6",
+      "version": "1.0.1"
+    },
+    "IDENTITY.md": {
+      "category": "prompt",
+      "history": {
+        "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195": "1.0.0"
+      },
+      "sha256": "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195",
+      "version": "1.0.0"
+    },
+    "INBOX.md": {
+      "category": "memory",
+      "history": {
+        "abd0c46e3f45332234fe37e53ccd14354baf26e58f1ec2cbe1c03f3a76361a0c": "1.0.0"
+      },
+      "sha256": "abd0c46e3f45332234fe37e53ccd14354baf26e58f1ec2cbe1c03f3a76361a0c",
+      "version": "1.0.0"
+    },
+    "MEMORY.md": {
+      "category": "memory",
+      "history": {
+        "dbd72e8ec8413c24f435ed440782eed97ab9ac47f1eac71f693b070d8859f745": "1.0.0"
+      },
+      "sha256": "dbd72e8ec8413c24f435ed440782eed97ab9ac47f1eac71f693b070d8859f745",
+      "version": "1.0.0"
+    },
+    "SOUL.md": {
+      "category": "prompt",
+      "history": {
+        "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1": "1.0.0"
+      },
+      "sha256": "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1",
+      "version": "1.0.0"
+    },
+    "SYSTEM_PROMPT.md": {
+      "category": "prompt",
+      "history": {
+        "0714c26f8804015dfa78b36bcb1e37637425e821ce3a08896c58338eb76d423a": "1.0.0",
+        "78b736db1ef982d0b6727d282cc3c393ef91bd975886331b66257a75f3d22d14": "1.0.1"
+      },
+      "sha256": "78b736db1ef982d0b6727d282cc3c393ef91bd975886331b66257a75f3d22d14",
+      "version": "1.0.1"
+    },
+    "deliverables/README.md": {
+      "category": "prompt",
+      "history": {
+        "f8b8750d4b5bdb601c2303101a6bbede1a315d230bc34bc7c8d047b43f1c0607": "1.0.0"
+      },
+      "sha256": "f8b8750d4b5bdb601c2303101a6bbede1a315d230bc34bc7c8d047b43f1c0607",
+      "version": "1.0.0"
+    },
+    "inkbot-apple-health": {
+      "category": "skill",
+      "history": {
+        "91382938b3c3d89b81a0d41724e4d9397e73753e08657489de4eee1f5a19f2a4": "1.0.0"
+      },
+      "sha256": "91382938b3c3d89b81a0d41724e4d9397e73753e08657489de4eee1f5a19f2a4",
+      "version": "1.0.0"
+    },
+    "inkbot-booking": {
+      "category": "skill",
+      "history": {
+        "20ba25b1371fe0efc99f4c1db4a935b49eb3856a27caaaa16e86835a34922beb": "1.0.0"
+      },
+      "sha256": "20ba25b1371fe0efc99f4c1db4a935b49eb3856a27caaaa16e86835a34922beb",
+      "version": "1.0.0"
+    },
+    "inkbot-calendly": {
+      "category": "skill",
+      "history": {
+        "caabcc621f3b3b7364baf1c801a83f86eb642ea626fbc532f5064954798637b5": "1.0.0"
+      },
+      "sha256": "caabcc621f3b3b7364baf1c801a83f86eb642ea626fbc532f5064954798637b5",
+      "version": "1.0.0"
+    },
+    "inkbot-chat-cards": {
+      "category": "skill",
+      "history": {
+        "3458cb8d358c7e58518d32a16a27c8582bca349c1affe618d2e1713e6c058da1": "1.0.0"
+      },
+      "sha256": "3458cb8d358c7e58518d32a16a27c8582bca349c1affe618d2e1713e6c058da1",
+      "version": "1.0.0"
+    },
+    "inkbot-daily-briefing": {
+      "category": "skill",
+      "history": {
+        "91d21708fcd598d65ea74113d6fc3e0380631c24769a5ecb5a5af892924fa2a2": "1.0.0"
+      },
+      "sha256": "91d21708fcd598d65ea74113d6fc3e0380631c24769a5ecb5a5af892924fa2a2",
+      "version": "1.0.0"
+    },
+    "inkbot-delivery-qa": {
+      "category": "skill",
+      "history": {
+        "e42047c7abe5cd7267f9edbd22d886ec880c7fd765c01471da9aecd84afce1b1": "1.0.0"
+      },
+      "sha256": "e42047c7abe5cd7267f9edbd22d886ec880c7fd765c01471da9aecd84afce1b1",
+      "version": "1.0.0"
+    },
+    "inkbot-flightaware": {
+      "category": "skill",
+      "history": {
+        "cd79a34b46665d7737da8ea349dcf29b910d487c41633c5c2cc2ce07fde81d1b": "1.0.0"
+      },
+      "sha256": "cd79a34b46665d7737da8ea349dcf29b910d487c41633c5c2cc2ce07fde81d1b",
+      "version": "1.0.0"
+    },
+    "inkbot-forget": {
+      "category": "skill",
+      "history": {
+        "d40c12ecf7c5cea95085517e8c7e8527ce94e245568e9f1791b935e8266f5733": "1.0.0"
+      },
+      "sha256": "d40c12ecf7c5cea95085517e8c7e8527ce94e245568e9f1791b935e8266f5733",
+      "version": "1.0.0"
+    },
+    "inkbot-google-forms": {
+      "category": "skill",
+      "history": {
+        "f80c3dff9e648db7debda5f66e62c0d79b0abd5dfc50ebe77acb795039516fb0": "1.0.0"
+      },
+      "sha256": "f80c3dff9e648db7debda5f66e62c0d79b0abd5dfc50ebe77acb795039516fb0",
+      "version": "1.0.0"
+    },
+    "inkbot-google-slides": {
+      "category": "skill",
+      "history": {
+        "8c26cba9e6017f742307eeb5b29f449995396bb0a9476caf9b7a197604c380a4": "1.0.0"
+      },
+      "sha256": "8c26cba9e6017f742307eeb5b29f449995396bb0a9476caf9b7a197604c380a4",
+      "version": "1.0.0"
+    },
+    "inkbot-google-tasks": {
+      "category": "skill",
+      "history": {
+        "2f02a4299eca6ac51615c2775aa388921c4cfa709185a20bb605ef805f3674bc": "1.0.0"
+      },
+      "sha256": "2f02a4299eca6ac51615c2775aa388921c4cfa709185a20bb605ef805f3674bc",
+      "version": "1.0.0"
+    },
+    "inkbot-google-workspace": {
+      "category": "skill",
+      "history": {
+        "8ea9a1ac383e36b7a41e4e373b050aaaeba608669a8f30890a0cb3a9caf29fe4": "1.0.0"
+      },
+      "sha256": "8ea9a1ac383e36b7a41e4e373b050aaaeba608669a8f30890a0cb3a9caf29fe4",
+      "version": "1.0.0"
+    },
+    "inkbot-granola": {
+      "category": "skill",
+      "history": {
+        "a56b1fee5441e102ad49766353c623708fb6e6c256f68ea01eb84ceb52447abb": "1.0.0"
+      },
+      "sha256": "a56b1fee5441e102ad49766353c623708fb6e6c256f68ea01eb84ceb52447abb",
+      "version": "1.0.0"
+    },
+    "inkbot-idea-capture": {
+      "category": "skill",
+      "history": {
+        "61c86a52a265afe6c3c8886d0c278949bc9a6739be49658513ae130a3205ca65": "1.0.0"
+      },
+      "sha256": "61c86a52a265afe6c3c8886d0c278949bc9a6739be49658513ae130a3205ca65",
+      "version": "1.0.0"
+    },
+    "inkbot-image-search": {
+      "category": "skill",
+      "history": {
+        "2505a8102d62f9c6f1fefd7788981b4f8f03847d5a7acbf682d229d66ee2400a": "1.0.0"
+      },
+      "sha256": "2505a8102d62f9c6f1fefd7788981b4f8f03847d5a7acbf682d229d66ee2400a",
+      "version": "1.0.0"
+    },
+    "inkbot-media-library": {
+      "category": "skill",
+      "history": {
+        "07994c620f636b341162cc48284c0c213f4743df8a409b44def6cfd79da31304": "1.0.0"
+      },
+      "sha256": "07994c620f636b341162cc48284c0c213f4743df8a409b44def6cfd79da31304",
+      "version": "1.0.0"
+    },
+    "inkbot-memory-housekeeping": {
+      "category": "skill",
+      "history": {
+        "1d130e8f3f58c956817df4bdce3f29c9b64872d0e750e57deabbb64166b0ff89": "1.0.0"
+      },
+      "sha256": "1d130e8f3f58c956817df4bdce3f29c9b64872d0e750e57deabbb64166b0ff89",
+      "version": "1.0.0"
+    },
+    "inkbot-notion": {
+      "category": "skill",
+      "history": {
+        "1386e5e9710eb6c8c19f0bac709b1f7739600088b4746dfd9d011507808b2cfd": "1.0.0"
+      },
+      "sha256": "1386e5e9710eb6c8c19f0bac709b1f7739600088b4746dfd9d011507808b2cfd",
+      "version": "1.0.0"
+    },
+    "inkbot-opentable": {
+      "category": "skill",
+      "history": {
+        "cf405ced7caf58ef23c8efb54da00af25e6cca452a1693ace37bfee784ca7c79": "1.0.0"
+      },
+      "sha256": "cf405ced7caf58ef23c8efb54da00af25e6cca452a1693ace37bfee784ca7c79",
+      "version": "1.0.0"
+    },
+    "inkbot-outlook-calendar": {
+      "category": "skill",
+      "history": {
+        "21fbd0ee24fa907331edb19e7e9ad38895589a104d34c2009262572c98bb6863": "1.0.0"
+      },
+      "sha256": "21fbd0ee24fa907331edb19e7e9ad38895589a104d34c2009262572c98bb6863",
+      "version": "1.0.0"
+    },
+    "inkbot-outlook-contacts": {
+      "category": "skill",
+      "history": {
+        "4108f93f2430c779c491be29fbcbaf8eaeebd2c5dcf741b3561497ed5197c749": "1.0.0"
+      },
+      "sha256": "4108f93f2430c779c491be29fbcbaf8eaeebd2c5dcf741b3561497ed5197c749",
+      "version": "1.0.0"
+    },
+    "inkbot-outlook-mail": {
+      "category": "skill",
+      "history": {
+        "ab3917106827603f841722edbbfe6fe07b9ac208e902cc2b0757b76b16927d3f": "1.0.0"
+      },
+      "sha256": "ab3917106827603f841722edbbfe6fe07b9ac208e902cc2b0757b76b16927d3f",
+      "version": "1.0.0"
+    },
+    "inkbot-shopping": {
+      "category": "skill",
+      "history": {
+        "69f9606016efd1a8cdbfa6571aa4402029d730f08fc79398435b9edf31d8d64d": "1.0.0"
+      },
+      "sha256": "69f9606016efd1a8cdbfa6571aa4402029d730f08fc79398435b9edf31d8d64d",
+      "version": "1.0.0"
+    },
+    "inkbot-skill-authoring": {
+      "category": "skill",
+      "history": {
+        "83cf8ec790053491d9e2ad9b0f4e5391d879422ff662ef57afbee7115dc89ac1": "1.0.0"
+      },
+      "sha256": "83cf8ec790053491d9e2ad9b0f4e5391d879422ff662ef57afbee7115dc89ac1",
+      "version": "1.0.0"
+    },
+    "inkbot-tailscale": {
+      "category": "skill",
+      "history": {
+        "50611e7a9e35785a6e25522878c76a3b4355800bcb564f29888b77af825d3026": "1.0.0"
+      },
+      "sha256": "50611e7a9e35785a6e25522878c76a3b4355800bcb564f29888b77af825d3026",
+      "version": "1.0.0"
+    },
+    "inkbot-travel-planning": {
+      "category": "skill",
+      "history": {
+        "4b2ec8b9b147fd6dc2daae64d9853f1bfc50118f72cd4392c0c806c4af7619f1": "1.0.0"
+      },
+      "sha256": "4b2ec8b9b147fd6dc2daae64d9853f1bfc50118f72cd4392c0c806c4af7619f1",
+      "version": "1.0.0"
+    },
+    "inkbot-tts": {
+      "category": "skill",
+      "history": {
+        "5abf36b40c1a2798084774a1b3a1708897ac4b3a9c2c7c94d0c1695d5a635965": "1.0.0"
+      },
+      "sha256": "5abf36b40c1a2798084774a1b3a1708897ac4b3a9c2c7c94d0c1695d5a635965",
+      "version": "1.0.0"
+    },
+    "inkbot-wide-research": {
+      "category": "skill",
+      "history": {
+        "31b5cfafa70e4d62198c5b2c00ea64e668601a5b2e2bc8305a3797c5b0a5c4a3": "1.0.0"
+      },
+      "sha256": "31b5cfafa70e4d62198c5b2c00ea64e668601a5b2e2bc8305a3797c5b0a5c4a3",
+      "version": "1.0.0"
+    },
+    "memory/people/INDEX.md": {
+      "category": "memory",
+      "history": {
+        "91a31e27eaf9bd7457d65406507c11b7c885e49dd0ab2243dca483126f5f3ee0": "1.0.0"
+      },
+      "sha256": "91a31e27eaf9bd7457d65406507c11b7c885e49dd0ab2243dca483126f5f3ee0",
+      "version": "1.0.0"
+    },
+    "memory/people/_template.md": {
+      "category": "memory",
+      "history": {
+        "a818466916c23b83266b0e29d38d71a7b5f022ee162eb04b20bbdc1fa84dd36e": "1.0.0"
+      },
+      "sha256": "a818466916c23b83266b0e29d38d71a7b5f022ee162eb04b20bbdc1fa84dd36e",
+      "version": "1.0.0"
+    },
+    "memory/scenes/work.md": {
+      "category": "memory",
+      "history": {
+        "0e3c105b1f0c55b63ee05273dcc630dfdb4181129bf9c347b8571d3ce2011f63": "1.0.0"
+      },
+      "sha256": "0e3c105b1f0c55b63ee05273dcc630dfdb4181129bf9c347b8571d3ce2011f63",
+      "version": "1.0.0"
+    }
+  },
+  "packVersion": "1.1.0",
+  "schema": 1
+}

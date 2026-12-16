@@ -242,7 +242,7 @@ def test_strict_json_schemas_fallback_and_warning_logging(tmp_path: Path, caplog
     conn.close()
 
     st = ProactiveStore(data_dir=tmp_path / "s_fb", sync_hermes_config=False, state_db_path=db)
-    st.update_settings({"enabled": True})
+    st.update_settings({"enabled": True, "scan_recent_chats": True})
     fb_llm = _SchemaFallbackLlm()
     res = sweep.run_signal_sweep(st, llm=fb_llm, now_utc=NOW_UTC, now_local=NOW_UTC.astimezone(CHICAGO))
     assert res["ran"] is True and res["scan_held"] == ""
@@ -260,7 +260,7 @@ def test_strict_json_schemas_fallback_and_warning_logging(tmp_path: Path, caplog
             raise RuntimeError(f"Upstream 503 failure with key {tok}")
 
     st2 = ProactiveStore(data_dir=tmp_path / "s_err", sync_hermes_config=False, state_db_path=db)
-    st2.update_settings({"enabled": True})
+    st2.update_settings({"enabled": True, "scan_recent_chats": True})
     with caplog.at_level(logging.WARNING, logger="inkbot-proactive"):
         r_fail = sweep.run_signal_sweep(st2, llm=_HardFailLlm(), now_utc=NOW_UTC, now_local=NOW_UTC.astimezone(CHICAGO))
     assert r_fail["scan_held"] == "model_failed"
@@ -304,7 +304,7 @@ def test_cli_read_gws_helpers_spark_flags_and_fence_meta_budget_split(tmp_path: 
     ctx = base._FakeCtx(tmp_path / "meta_f")
     pkg.register(ctx)
     st = ProactiveStore(data_dir=tmp_path / "meta_f", sync_hermes_config=False)
-    st.update_settings({"enabled": True, "live_radar_hours": 3, "daily_message_budget": 2})
+    st.update_settings({"enabled": True, "live_radar_hours": 3, "scout_tools_enabled": True, "daily_message_budget": 2})
 
     pre_llm = ctx.hooks["pre_llm_call"][0]
     pre_tool = ctx.hooks["pre_tool_call"][0]
@@ -506,7 +506,7 @@ def test_prefetch_parsing_redaction_and_zero_token_radar_skip(tmp_path: Path):
         return {"ok": False, "error": "unexpected"}
 
     st = ProactiveStore(data_dir=tmp_path / "pf", sync_hermes_config=False)
-    st.update_settings({"enabled": True, "cli_read_enabled": True, "cli_read_programs": ["spark"], "live_radar_hours": 3, "daily_message_budget": 3})
+    st.update_settings({"enabled": True, "cli_read_enabled": True, "cli_read_programs": ["spark"], "live_radar_hours": 3, "scout_tools_enabled": True, "daily_message_budget": 3})
 
     snap1 = prefetch.collect(
         st.get_settings(),
@@ -524,7 +524,7 @@ def test_prefetch_parsing_redaction_and_zero_token_radar_skip(tmp_path: Path):
     ctx = base._FakeCtx(tmp_path / "pf_rad")
     pkg.register(ctx)
     st_r = ProactiveStore(data_dir=tmp_path / "pf_rad", sync_hermes_config=False)
-    st_r.update_settings({"enabled": True, "cli_read_enabled": True, "cli_read_programs": ["spark"], "live_radar_hours": 3, "daily_message_budget": 3})
+    st_r.update_settings({"enabled": True, "cli_read_enabled": True, "cli_read_programs": ["spark"], "live_radar_hours": 3, "scout_tools_enabled": True, "daily_message_budget": 3})
     pre_llm = ctx.hooks["pre_llm_call"][0]
     pre_tool = ctx.hooks["pre_tool_call"][0]
     post_llm = ctx.hooks["post_llm_call"][0]
@@ -594,7 +594,7 @@ def test_night_before_flight_horizon_and_situational_alert_lifecycle(tmp_path: P
     assert "proactive_sweep" in ctx.aux_tasks and "proactive_radar" not in ctx.aux_tasks
 
     st = ProactiveStore(data_dir=tmp_path / "horizon_e2e", sync_hermes_config=False, state_db_path=db)
-    st.update_settings({"enabled": True, "evening_lookahead": True, "evening_time": "20:30", "cli_read_enabled": True, "daily_message_budget": 3})
+    st.update_settings({"enabled": True, "evening_lookahead": True, "evening_time": "20:30", "scan_recent_chats": True, "cli_read_enabled": True, "daily_message_budget": 3})
     st.set_deck_cards_enabled(True)
 
     pre_llm = ctx.hooks["pre_llm_call"][0]
@@ -712,7 +712,7 @@ def test_action_card_attribution_and_implicit_chat_reply_taste_learning(tmp_path
     ctx = base._FakeCtx(tmp_path / "act_taste")
     pkg.register(ctx)
     st = ProactiveStore(data_dir=tmp_path / "act_taste", sync_hermes_config=False, state_db_path=db)
-    st.update_settings({"enabled": True, "live_radar_hours": 3, "daily_message_budget": 3})
+    st.update_settings({"enabled": True, "live_radar_hours": 3, "scout_tools_enabled": True, "daily_message_budget": 3})
     st.set_deck_cards_enabled(True)
 
     pre_llm = ctx.hooks["pre_llm_call"][0]
@@ -1266,7 +1266,7 @@ def test_teammate_bots_and_inbox_calendar_open_item_extraction(tmp_path: Path):
 
     st = ProactiveStore(data_dir=tmp_path / "multi_open", sync_hermes_config=False, state_db_path=main_db)
     st.update_settings({
-        "enabled": True,
+        "enabled": True, "scan_recent_chats": True,
         "cli_read_enabled": True,
         "watch_bots": ["mailbot", "opsbot"],
         "focus_note": "Replies I owe people, invoices and renewals",

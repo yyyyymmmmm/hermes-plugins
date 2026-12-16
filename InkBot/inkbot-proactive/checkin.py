@@ -317,7 +317,7 @@ def _slot_wanted(settings: Mapping[str, Any], slot: str) -> bool:
             hours = int(settings.get("live_radar_hours") or 0)
         except (TypeError, ValueError):
             hours = 0
-        return hours in (2, 3, 4) and bool(settings.get("scout_tools_enabled", True))
+        return hours in (2, 3, 4) and bool(settings.get("scout_tools_enabled", False))
     return False
 
 

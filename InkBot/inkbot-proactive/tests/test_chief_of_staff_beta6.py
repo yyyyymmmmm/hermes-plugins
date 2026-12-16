@@ -133,9 +133,10 @@ def _home_with_bots(tmp_path: Path, names) -> Path:
     return home
 
 
-def test_main_bot_reads_every_other_bot_unless_told_otherwise(tmp_path):
+def test_main_bot_reads_other_bots_only_when_configured(tmp_path):
     home = _home_with_bots(tmp_path, ["otto", "wren", "ivy"])
-    assert packet.watched_bots({}, "default", home) == ["ivy", "otto", "wren"]
+    assert packet.watched_bots({}, "default", home) == []
+    assert packet.watched_bots({"watch_all_bots": True}, "default", home) == ["ivy", "otto", "wren"]
     # Names the user picked win, and never include the bot itself.
     assert packet.watched_bots({"watch_bots": ["wren", "default"]}, "default", home) == ["wren"]
     # Switched off, or a bot that is not the main one: only itself.
@@ -155,7 +156,7 @@ def test_morning_packet_carries_teammate_news_and_counts_who_was_read(tmp_path):
     tdb = tmp_path / "tasks.db"
     base._make_tasks_db(tdb).close()
     st = ProactiveStore(data_dir=tmp_path / "data", sync_hermes_config=False, state_db_path=home / "state.db")
-    st.update_settings({"enabled": True})
+    st.update_settings({"enabled": True, "watch_all_bots": True})
 
     pkt = packet.build(st, slot="morning", home=home, tasks_db_path=tdb, now_utc=NOW)
     assert pkt.bots_read == ("ivy", "otto", "wren")
@@ -252,12 +253,20 @@ def test_chat_reading_no_longer_repeats_the_chat_back(tmp_path):
     assert st.list_offers(limit=10) == []
 
 
-def test_new_settings_default_on_and_can_be_switched_off(tmp_path):
-    st = ProactiveStore(data_dir=tmp_path / "data", sync_hermes_config=False)
-    cfg = st.get_settings()
-    assert cfg["watch_all_bots"] is True and cfg["morning_all_clear"] is True
-    cfg = st.update_settings({"watch_all_bots": 0, "morning_all_clear": False})
-    assert cfg["watch_all_bots"] is False and cfg["morning_all_clear"] is False
+def test_read_scopes_require_separate_opt_in_and_persist(tmp_path):
+    def open_store():
+        return ProactiveStore(data_dir=tmp_path / "data", sync_hermes_config=False)
+    st = open_store()
+    keys = ("watch_all_bots", "scan_recent_chats", "scout_tools_enabled")
+    cfg = st.update_settings({"enabled": True})
+    assert all(cfg[key] is False for key in keys)
+    assert cfg["morning_all_clear"] is True
+    for key in keys:
+        st.update_settings({key: True})
+        cfg = open_store().get_settings()
+        assert [scope for scope in keys if cfg[scope]] == [key]
+        st.update_settings({key: False})
+    assert not any(open_store().get_settings()[key] for key in keys)
 
 
 def test_what_the_owner_told_a_teammate_drops_file_paths_and_one_word_answers():
@@ -266,3 +275,26 @@ def test_what_the_owner_told_a_teammate_drops_file_paths_and_one_word_answers():
     assert packet._said_line("Go") == "" and packet._said_line("Yeah") == ""
     long = packet._said_line("word " * 80)
     assert len(long) <= 140 and long.endswith("…")
+
+
+def test_new_profile_packet_and_tool_scope_are_private(tmp_path, monkeypatch):
+    home = _home_with_bots(tmp_path, ["otto"])
+    tdb = tmp_path / "tasks.db"
+    base._make_tasks_db(tdb).close()
+    st = ProactiveStore(data_dir=tmp_path / "data", sync_hermes_config=False)
+    cfg = st.update_settings({"enabled": True})
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("unapproved source read")
+
+    for name in ("read_human_lines", "read_recent_assistant_lines", "read_unanswered_reports"):
+        monkeypatch.setattr(packet.session_scan, name, unexpected)
+    monkeypatch.setattr(packet, "_detect_sources", unexpected)
+    pkt = packet.build(st, slot="morning", home=home, tasks_db_path=tdb, now_utc=NOW)
+    assert not pkt.bot_chat and not pkt.bots_read and not pkt.sources
+    assert "I checked your tasks." in packet.render_checkin_context(pkt, settings=cfg, deck_cards=True)
+    fence = base.pkg.fence
+    private = fence.FenceConfig(connected_reads=False, chat_reads=False)
+    assert not fence.check("session_search", {}, private).allowed
+    assert not fence.check("tool_call", {"name": "gmail_list_messages"}, private).allowed
+    assert fence.check("tasks_list", {}, private).allowed

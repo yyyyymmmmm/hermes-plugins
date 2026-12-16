@@ -92,9 +92,10 @@ _PRICE_WORDS = ("Plain numbers in `currency`, as the store's page shows them: 12
 PRODUCTS_SCHEMA = {
     "name": PRODUCTS_TOOL,
     "description": (
+        "Skip this optional display tool if the user requests text, a table or no cards. "
         "Show the user products to buy as product cards in the InkBot app: photo, name, price, store and rating; "
         "a tap opens the product's page with your reasons, other stores' prices and the Buy and Notify Me buttons. "
-        "Use it whenever the user asks you to find, compare or recommend something to buy — "
+        "By default use it when the user asks you to find, compare or recommend something to buy — "
         "including when they ask what other colors, styles, finishes, models or variants exist for an item they're "
         "already looking at or buying (show one card per variant with its own real photo, the variant name in "
         "`title`, and `options` set instead of replying with a plain text list of names) — and you have real "

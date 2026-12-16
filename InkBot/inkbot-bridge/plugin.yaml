@@ -1,5 +1,5 @@
 name: inkbot-bridge
-version: "0.9.102"
+version: "0.9.105"
 manifest_version: 2
 kind: standalone
 description: "InkBot 移动互联，提供任务与目标、会话状态、设备协作和可选的加密推送。"

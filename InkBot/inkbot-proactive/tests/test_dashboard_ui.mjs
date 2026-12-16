@@ -878,7 +878,7 @@ test("Today on a wide page: the list, and a schedule card that stays beside it",
   assert.match(side, /What the next check-in will see/);
   assert.match(side, /Chat scan Chats Scanned Just now · Read 4 new messages in 1 chat/);
   assert.ok(button(aside, "Update Open Items"));
-  assert.match(side, /Update Open Items reads your 1:1 chats again\. Nothing is sent\./);
+  assert.match(side, /Update Open Items checks your enabled sources\. Nothing is sent\./);
   assert.match(side, /Recent check-ins All activity Morning check-in just now Posted · 1 task · 3 things read/);
   noJargon(ui.tree, "today, wide");
 });
@@ -1412,6 +1412,7 @@ test("Settings: the main bot reads your other bots, and says which", async () =>
 
   const data = overviewOn();
   data.is_main_bot = true;
+  data.status.settings.watch_all_bots = true;
   data.teammates = ["herald", "ivy", "juno", "otto", "wren"];
   const ui = await mount(data, { tab: "settings" });
   const group = all(ui.tree, (n) => has(n, "inkbot-pro-group") && /^What it may read/.test(text(n)))[0];
@@ -1425,6 +1426,7 @@ test("Settings: the main bot reads your other bots, and says which", async () =>
   // A main bot with nobody else yet says so.
   const alone = overviewOn();
   alone.is_main_bot = true;
+  alone.status.settings.watch_all_bots = true;
   alone.teammates = [];
   const ui2 = await mount(alone, { tab: "settings" });
   assert.match(text(ui2.tree), /Your other bots .* No other bots found yet\./);
@@ -1804,7 +1806,7 @@ test("Settings: Advanced is five groups, one open at a time, each in plain words
     { watch_bots: ["wren"] },
   ]);
   assert.equal(text(byClass(ui.tree, "is-center").slice(-1)[0]), "For this bot only · Proactivity (Beta) " + version);
-  assert.equal(version, "0.8.0-beta.4");
+  assert.equal(version, "0.8.0-beta.5");
   assert.equal(manifest.label, "InkBot-Proactive");
 });
 
@@ -2096,7 +2098,7 @@ test("0.8: the turn-on screen says what it is and what it reads", async () => {
   const ui = await mount(overviewOff());
   const page = text(ui.tree);
   assert.match(page, /Proactivity lets your bot keep an eye on what you’ve left open \(replies you owe, deadlines, trips\) and tell you in its chat\. It only reads; it never sends, books or changes anything for you\./);
-  assert.match(page, /It reads this bot’s 1:1 chats, its connected apps \(calendar, mail, Slack, Notion\) and, on your main bot, your chats with your other bots and their unanswered reports — read-only\./);
+  assert.match(page, /Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps \(calendar, mail, Slack, Notion\) and, on your main bot, your chats with your other bots and their unanswered reports — read-only\./);
   assert.match(page, /What it reads goes only to the model your bot already uses\./);
 });
 
@@ -2285,5 +2287,15 @@ test("the script keeps its promises: no native time or number boxes, no host toa
     "calendar", "doc", "repeat", "hourglass", "return", "person", "play", "eye", "eye-slash", "ellipsis", "plus", "chevron", "x",
     "copy", "sliders", "thumb-up", "thumb-down", "clock", "warning"]) {
     assert.match(js, new RegExp(`(^|[\\s{,])("${icon}"|${icon}):\\s*\\[`, "m"), "icon: " + icon);
+  }
+});
+
+test("missing read settings leave every optional source off", async () => {
+  const data = overviewOn();
+  data.is_main_bot = true;
+  for (const key of ["scout_tools_enabled", "watch_all_bots", "scan_recent_chats"]) delete data.status.settings[key];
+  const ui = await mount(data, { tab: "settings" });
+  for (const label of ["Your chats with this bot", "Connected apps", "Your other bots"]) {
+    assert.equal(labelled(ui.tree, label).props["aria-checked"], false);
   }
 });

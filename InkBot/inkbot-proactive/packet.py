@@ -389,7 +389,7 @@ def watched_bots(settings: Mapping[str, Any], profile: str, home: Optional[Path]
     """The teammate bots this bot reads for its check-ins.
 
     Names the user picked win. With none picked, the main bot reads every other bot on this
-    Hermes (`watch_all_bots`, on by default), so one bot can speak for all of them. A bot that
+    Hermes (`watch_all_bots`, off by default), so one bot can speak for all of them. A bot that
     is not the main one reads only itself unless names are picked for it.
     """
     me = (profile or "default").strip().lower()
@@ -399,7 +399,7 @@ def watched_bots(settings: Mapping[str, Any], profile: str, home: Optional[Path]
         names = [b for b in names if b.lower() != me]
         if names:
             return names[:MAX_BOTS_READ]
-    if not settings.get("watch_all_bots", True) or me != "default" or home is None:
+    if not settings.get("watch_all_bots", False) or me != "default" or home is None:
         return []
     root = Path(home) / "profiles"
     try:
@@ -451,16 +451,20 @@ def build(
         since = default_since
     since_ts = since.timestamp()
 
-    db_path = state_db_path if state_db_path is not None else store.resolve_state_db_path()
-    bc_lines, promises, newest_bc_human = session_scan.read_human_lines(
-        db_path, sessions="botchat", since_ts=since_ts, limit=12, max_chars=220, include_promises=True
-    )
-    other_lines, _, _ = session_scan.read_human_lines(
-        db_path, sessions="private", since_ts=since_ts, limit=6, max_chars=200, include_promises=False
-    )
-    recent_bot_said = session_scan.read_recent_assistant_lines(
-        db_path, hours=6.0, limit=5, max_chars_each=140, now_utc=now_utc
-    )
+    bc_lines, promises, other_lines, recent_bot_said = [], [], [], []
+    newest_bc_human = None
+    read_chats = cfg.get("scan_recent_chats") is True
+    if read_chats:
+        db_path = state_db_path if state_db_path is not None else store.resolve_state_db_path()
+        bc_lines, promises, newest_bc_human = session_scan.read_human_lines(
+            db_path, sessions="botchat", since_ts=since_ts, limit=12, max_chars=220, include_promises=True
+        )
+        other_lines, _, _ = session_scan.read_human_lines(
+            db_path, sessions="private", since_ts=since_ts, limit=6, max_chars=200, include_promises=False
+        )
+        recent_bot_said = session_scan.read_recent_assistant_lines(
+            db_path, hours=6.0, limit=5, max_chars_each=140, now_utc=now_utc
+        )
     user_active = bool(
         newest_bc_human is not None and (now_utc.timestamp() - newest_bc_human) <= USER_ACTIVE_MINUTES * 60.0
     )
@@ -491,10 +495,11 @@ def build(
             b_reports: List[str] = []
             if bhome is not None and (bhome / "state.db").is_file():
                 bots_read.append(bname)
-                hl, _, _ = session_scan.read_human_lines(
-                    bhome / "state.db", sessions="all", since_ts=day_ago_ts, limit=4, max_chars=320,
-                )
-                b_lines = [policy.mask_secrets(t) for t in (_said_line(x.text) for x in hl) if t][-2:]
+                if read_chats:
+                    hl, _, _ = session_scan.read_human_lines(
+                        bhome / "state.db", sessions="all", since_ts=day_ago_ts, limit=4, max_chars=320,
+                    )
+                    b_lines = [policy.mask_secrets(t) for t in (_said_line(x.text) for x in hl) if t][-2:]
                 b_reports = [
                     policy.mask_secrets((f"[{r.job[:40]}] " if r.job else "") + r.text)
                     for r in session_scan.read_unanswered_reports(
@@ -513,7 +518,7 @@ def build(
         # Bots with an unanswered report or a task waiting on the user come first.
         bot_digests.sort(key=lambda d: (0 if d.reports else 1, 0 if d.attention_tasks else 1))
 
-    sources = _detect_sources(home, cfg) if cfg.get("scout_tools_enabled", True) else ()
+    sources = _detect_sources(home, cfg) if cfg.get("scout_tools_enabled", False) else ()
     pf_text = prefetch.render_for_packet(prefetch_snapshot, max_chars=1200) if prefetch_snapshot and prefetch_snapshot.available else ""
     early_tom = (
         tuple(prefetch.early_tomorrow_events(prefetch_snapshot, checkin_time=str(cfg.get("checkin_time") or "08:00")))
@@ -564,7 +569,7 @@ def render_checkin_context(
     deck_cards: bool,
 ) -> str:
     """Compose the full ephemeral `pre_llm_call` context block (prompt + bounded packet <= 8,800 chars)."""
-    scout_on = bool(settings.get("scout_tools_enabled", True))
+    scout_on = bool(settings.get("scout_tools_enabled", False))
     if pkt.slot == "midday" and pkt.is_quiet():
         if not scout_on or not pkt.sources:
             return (
@@ -585,7 +590,8 @@ def render_checkin_context(
     instr = deck.checkin_instructions(
         slot=pkt.slot,
         deck_cards=deck_cards,
-        scout_tools=bool(settings.get("scout_tools_enabled", True)),
+        scout_tools=bool(settings.get("scout_tools_enabled", False)),
+        read_chats=settings.get("scan_recent_chats") is True,
         cli_read=cli_on and bool(cli_progs),
         cli_programs=cli_progs,
         user_active=pkt.user_active,

@@ -255,6 +255,76 @@ class ApprovalIn(BaseModel):
     token: str = Field(default="", max_length=128)
 
 
+_deployment_spec = importlib.util.spec_from_file_location(
+    "inkbot_deployment", Path(__file__).parents[1] / "deployment.py")
+deployment = importlib.util.module_from_spec(_deployment_spec)
+_deployment_spec.loader.exec_module(deployment)
+
+
+def _deployment(profile, body=None, preview=None):
+    try:
+        from hermes_cli.web_server_cron import _cron_profile_home
+        name, home = _cron_profile_home(profile)
+        if preview is not None:
+            return deployment.preview(preview)
+        return {**deployment.run(home, body), "profile": name}
+    except deployment.Conflict as error:
+        raise HTTPException(409, detail=str(error)) from None
+    except ValueError:
+        raise HTTPException(400, detail="部署参数或本地清单格式无效。") from None
+    except (OSError, ImportError, KeyError, TypeError):
+        raise HTTPException(503, detail="无法核验档案、部署包或备份。请检查网关版本和权限。") from None
+
+
+@router.get("/deployment")
+def deployment_status(profile: str = "", preview: str | None = None):
+    return _deployment(profile, preview=preview)
+
+
+@router.post("/deployment")
+def deployment_apply(body: dict, profile: str = ""):
+    return _deployment(profile, body)
+
+
+# Never put a prompt, approved diff or archive content in a query string.
+_prompt_spec = importlib.util.spec_from_file_location(
+    "inkbot_prompt_deploy", Path(__file__).parents[1] / "prompt_deploy.py")
+prompt_deploy = importlib.util.module_from_spec(_prompt_spec)
+sys.modules[_prompt_spec.name] = prompt_deploy
+_prompt_spec.loader.exec_module(prompt_deploy)
+
+
+def _prompt_action(profile, key, body=None):
+    try:
+        from hermes_cli.web_server_cron import _cron_profile_home
+        if not profile or key not in ("SOUL.md", "SYSTEM_PROMPT.md", "AGENTS.md"):
+            raise ValueError()
+        name, home = _cron_profile_home(profile)
+        if name != profile or (body is not None and body.get("profile") != name):
+            raise HTTPException(409, detail="档案已变化，请刷新后再操作。")
+        if body is None:
+            data = prompt_deploy.preview(home, name, key)
+        else:
+            data = prompt_deploy.apply(home, name, body)
+        return JSONResponse(content=data, headers={"Cache-Control": "private, no-store", "Pragma": "no-cache"})
+    except prompt_deploy.Conflict as exc:
+        raise HTTPException(409, detail=str(exc)) from None
+    except ValueError:
+        raise HTTPException(400, detail="模板或确认参数无效。") from None
+    except (OSError, ImportError, KeyError, TypeError):
+        raise HTTPException(503, detail="无法核实当前档案或备份，请检查网关环境和权限。") from None
+
+
+@router.get("/deployment/prompt")
+def prompt_status(profile: str, template: str):
+    return _prompt_action(profile, template)
+
+
+@router.post("/deployment/prompt")
+def prompt_update(body: dict, profile: str):
+    return _prompt_action(profile, body.get("id"), body)
+
+
 @router.get("/status")
 def status():
     """The app probes this to offer push; a 404 means the plugin isn't installed or enabled."""
