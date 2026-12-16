@@ -1,6 +1,12 @@
 ---
 name: inkbot-shopping
 description: 找商品、比价与购买前核验，用户要买东西、找优惠或同款时用。
+description_en: "Find and compare products; tap Buy, confirm on the order card, then the order is placed."
+version: "0.1.0"
+title_zh: "购物助手"
+title_en: "Shopping"
+detail_zh: "找商品、比价，点 Buy 后经 order_card 确认再下单。"
+detail_en: "Find and compare products; tap Buy, confirm on the order card, then the order is placed."
 ---
 
 # 购物助手

@@ -1,11 +1,20 @@
 ---
 name: inkbot-tts
 description: 把现成文本逐字合成语音音频，要把文字读成音频时用。
+description_en: "Synthesise speech from text with text_to_speech."
+version: "0.1.0"
+title_zh: "文字转语音"
+title_en: "Text to Speech"
+detail_zh: "用 text_to_speech 把文本合成语音。"
+detail_en: "Synthesise speech from text with text_to_speech."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # 文字转语音
+
+## 工具
+
+语音合成工具点名 `text_to_speech`：当前会话确有该工具时才调用，参数以其 schema 为准；生成的音频文件用 `MEDIA:/绝对路径` 行交付。没有该工具时明说无法合成，不编造音频。
 
 ## 触发边界
 - 适用：把现成文本**逐字**读成音频（单人或多人分角色），输出音频文件。

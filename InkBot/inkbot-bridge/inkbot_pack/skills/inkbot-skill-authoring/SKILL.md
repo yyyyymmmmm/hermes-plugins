@@ -1,9 +1,14 @@
 ---
 name: inkbot-skill-authoring
 description: 为Hermes编写、精简与验收技能，要新建或优化技能时用。
+description_en: "Write, trim and verify Hermes skills."
+version: "0.1.0"
+title_zh: "技能编写"
+title_en: "Skill Authoring"
+detail_zh: "为 Hermes 编写、精简与验收技能。"
+detail_en: "Write, trim and verify Hermes skills."
 ---
 
-> 仅供参考。尚未验证技能目录的写入权限、版本冲突和恢复流程。 本文保留兼容工作流，示例操作不得直接执行。
 
 # 技能编写
 
@@ -42,3 +47,9 @@ description: 为Hermes编写、精简与验收技能，要新建或优化技能�
 - [ ] 引用的工具与路径全部真实存在，无编造接口，无密钥明文
 - [ ] 高风险动作有确认要求，失败有降级方案
 - [ ] name 和 description 均已填写，工具条件真实，YAML 合法
+
+## 命名规范
+
+- 技能 `name` 用小写 kebab-case，InkBot 技能包内统一 `inkbot-` 前缀（如 `inkbot-shopping`），与目录名、manifest 的 skills 键一致。
+- frontmatter 必含 `name`、`description`、`description_en`、`version`（当前统一 0.1.0）、`title_zh`/`title_en`、`detail_zh`/`detail_en`，与 manifest 双语字段同步。
+- 只引用真实存在的工具（如 show_products、order_card、device_health、text_to_speech）；不存在的协议（围栏卡片、简报 Feed、灵感 CRUD、按条删记忆）一律不写。

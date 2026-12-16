@@ -1,9 +1,14 @@
 ---
 name: inkbot-tailscale
 description: 检查 NAS、家庭服务器和其他自有设备的 Tailscale 连接，排查远程访问与设备互通问题。
+description_en: "Check Tailscale connectivity of your own devices."
+version: "0.1.0"
+title_zh: "Tailscale网络"
+title_en: "Tailscale"
+detail_zh: "检查自有设备的 Tailscale 连接。"
+detail_en: "Check Tailscale connectivity of your own devices."
 ---
 
-> 仅供参考。需先确认运行环境能访问获授权的 Tailscale 客户端。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Tailscale网络
 

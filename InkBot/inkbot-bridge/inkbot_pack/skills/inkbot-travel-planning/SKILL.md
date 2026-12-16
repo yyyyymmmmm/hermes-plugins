@@ -1,6 +1,12 @@
 ---
 name: inkbot-travel-planning
 description: 规划行程路线、动线与预算，做自由行或多城旅行方案时用。
+description_en: "Plan routes and budgets; flights and hotels shown as cards."
+version: "0.1.0"
+title_zh: "旅行规划"
+title_en: "Travel Planning"
+detail_zh: "规划行程路线与预算，航班酒店用卡片展示。"
+detail_en: "Plan routes and budgets; flights and hotels shown as cards."
 ---
 
 # 旅行规划

@@ -1,11 +1,19 @@
 ---
 name: inkbot-google-forms
 description: 用户指定 Google Forms 时，按已授权的能力制作、修改问卷或汇总答卷。只需问卷设计时可直接拟题。
+description_en: "Create or edit Google Forms and summarise responses."
+version: "0.1.0"
+title_zh: "Google 表单"
+title_en: "Google Forms"
+detail_zh: "制作、修改 Google 表单或汇总答卷。"
+detail_en: "Create or edit Google Forms and summarise responses."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Google 表单
+
+注意：Composio 目录不含此服务，不能经 Composio 连接；需要该服务自身的授权入口或用户自备凭据填入设置。
+
 
 先核对当前账号与表单工具是否支持用户要求的读取、写入、发布或答卷访问。已连接其他 Google 服务不能证明有表单权限。缺少工具时可提供题目稿、修改建议或分析用户提供的答卷文件，明确未在线操作。无需索取密码或安装新服务。
 

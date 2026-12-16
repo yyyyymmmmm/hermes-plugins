@@ -1,6 +1,12 @@
 ---
 name: inkbot-delivery-qa
 description: 创建、读取、编辑、转换与检查 Word、Markdown、PDF、PowerPoint、Excel 和 CSV/TSV 文件，按需交付 InkBot 附件。支持文档排版、PDF 合并拆分与填表、幻灯片制作、表格清洗和公式核对。
+description_en: "Create, edit, convert and check documents, spreadsheets and decks; deliver attachments."
+version: "0.1.0"
+title_zh: "文件制作与交付"
+title_en: "Documents & Delivery"
+detail_zh: "创建、编辑、转换与检查文档、表格和演示，并交付附件。"
+detail_en: "Create, edit, convert and check documents, spreadsheets and decks; deliver attachments."
 ---
 
 # 文件制作与交付

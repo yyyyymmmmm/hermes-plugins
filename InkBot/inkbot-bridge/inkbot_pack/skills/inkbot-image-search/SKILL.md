@@ -1,9 +1,14 @@
 ---
 name: inkbot-image-search
-description: 按文字描述在网上找图片并给直链与来源，用户要配图或找视觉素材时用。
+description: 用联网搜索按文字描述找公开图片并给直链与来源；无专用图片检索工具时以搜索结果为准并逐一核验可访问性。
+description_en: "Find web images by description with direct links and sources."
+version: "0.1.0"
+title_zh: "图片搜索"
+title_en: "Image Search"
+detail_zh: "按描述在网上找图片并给直链与来源。"
+detail_en: "Find web images by description with direct links and sources."
 ---
 
-> 仅供参考。图片检索及可访问性核验工具尚未确认。 本文保留兼容工作流，示例操作不得直接执行。
 
 # 图片搜索
 

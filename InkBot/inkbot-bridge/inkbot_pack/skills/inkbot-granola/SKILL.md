@@ -1,11 +1,19 @@
 ---
 name: inkbot-granola
 description: 检索 Granola 里的会议笔记、摘要与行动项，用户问某次会说了什么时用。
+description_en: "Search Granola meeting notes and action items."
+version: "0.1.0"
+title_zh: "会议笔记"
+title_en: "Meeting Notes (Granola)"
+detail_zh: "检索 Granola 会议笔记与行动项。"
+detail_en: "Search Granola meeting notes and action items."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # 会议笔记（Granola）
+
+注意：Composio 目录不含此服务，不能经 Composio 连接；需要该服务自身的授权入口或用户自备凭据填入设置。
+
 
 ## 触发边界
 - 适用：搜历史会议（按主题、参会人、时间）、读某次会议的摘要与行动项、查某个议题在会上怎么定的、需要逐字原话时读逐字稿、确认当前接通的是哪个 Granola 账号/工作区。

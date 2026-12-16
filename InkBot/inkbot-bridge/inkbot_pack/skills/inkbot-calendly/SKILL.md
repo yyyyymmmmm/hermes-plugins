@@ -1,11 +1,19 @@
 ---
 name: inkbot-calendly
 description: 查看自己的 Calendly 可约项目、已约日程与预约链接，用户问预约情况时用。
+description_en: "View Calendly event types and booked meetings."
+version: "0.1.0"
+title_zh: "Calendly预约"
+title_en: "Calendly"
+detail_zh: "查看 Calendly 可约项目与已约日程。"
+detail_en: "View Calendly event types and booked meetings."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Calendly 预约
+
+连接入口（Composio）：在 Hermes 设置的连接器/MCP 中添加 Composio（tool_router），在 Composio 连接页完成该服务的 OAuth 授权；实际授予的 scope 以 OAuth 同意页为准，本技能需要的 scope 列在技能包 manifest 的 dependencies.oauth_scopes。连接后先用 COMPOSIO_MANAGE_CONNECTIONS 核验对应 toolkit 已连接，再用 COMPOSIO_SEARCH_TOOLS 找真实工具名，不猜工具名与参数。未连接时明说并给上述入口，不索取密码。
+
 
 ## 触发边界
 - 适用：看自己有哪些活动类型（名称、时长、是否启用、预约链接）、查已约定的日程（谁约的、什么时间、预约人填了什么）、按时间段筛预约、确认自己的 Calendly 主页与链接。
@@ -31,7 +39,7 @@ description: 查看自己的 Calendly 可约项目、已约日程与预约链接
 
 ## 输出规范
 - 对用户只说人话：不出现工具名、内部标识（用户/组织/事件的 URI）、原始 JSON。预约用「预约人姓名 + 时间 + 活动类型」称呼。
-- 展示某一天的预约安排时，可用 **聊天卡片** 的 `schedule` 卡呈现（字段以该技能为准）。
+- 展示某一天的预约安排时用文字时间表呈现（不存在日程卡片协议）。
 - 预约人填写的联系方式、备注是用户要看的业务信息，照常汇报；但不要把这些信息转发或写入其他文件，除非用户明确要求。
 
 ## 红线（取消与对外变更，必须先确认）

@@ -1,6 +1,12 @@
 ---
 name: inkbot-media-library
 description: 经 device_photos 按日期、地点、收藏与类型筛选用户手机照片，要找本人照片时用。
+description_en: "Filter photos by date, place and favourites via device_photos."
+version: "0.1.0"
+title_zh: "照片图库"
+title_en: "Photo Library"
+detail_zh: "经 device_photos 按日期、地点、收藏筛选照片。"
+detail_en: "Filter photos by date, place and favourites via device_photos."
 ---
 
 # 照片图库

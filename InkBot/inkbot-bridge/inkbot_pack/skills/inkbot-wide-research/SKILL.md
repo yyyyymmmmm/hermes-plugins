@@ -1,6 +1,12 @@
 ---
 name: inkbot-wide-research
 description: 对比产品、资料或多个对象，查找附近地点和路线，核实当前助手的可用能力。
+description_en: "Compare products and sources; find nearby places and routes."
+version: "0.1.0"
+title_zh: "调研与地点搜索"
+title_en: "Research & Places"
+detail_zh: "对比产品与资料、查找附近地点和路线。"
+detail_en: "Compare products and sources; find nearby places and routes."
 ---
 
 # 调研与地点搜索

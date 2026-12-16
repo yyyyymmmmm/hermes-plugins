@@ -1,11 +1,19 @@
 ---
 name: inkbot-google-workspace
 description: 在用户指定 Google 账号时处理 Gmail 邮件、Google 日历、云端硬盘、通讯录、在线文档和表格。按当前连接和授权范围查询或修改，适用于跨服务整理与核对。
+description_en: "Handle Gmail, Calendar, Drive, Contacts, Docs and Sheets."
+version: "0.1.0"
+title_zh: "Google 办公与邮件"
+title_en: "Google Workspace"
+detail_zh: "处理 Gmail、日历、云盘、通讯录、文档与表格。"
+detail_en: "Handle Gmail, Calendar, Drive, Contacts, Docs and Sheets."
 ---
 
-> 仅供参考。需核验相应工具、账户、权限和可用操作。 本文保留兼容工作流，示例操作不得直接执行。
 
 # Google 办公与邮件
+
+连接入口（Composio）：在 Hermes 设置的连接器/MCP 中添加 Composio（tool_router），在 Composio 连接页完成该服务的 OAuth 授权；实际授予的 scope 以 OAuth 同意页为准，本技能需要的 scope 列在技能包 manifest 的 dependencies.oauth_scopes。连接后先用 COMPOSIO_MANAGE_CONNECTIONS 核验对应 toolkit 已连接，再用 COMPOSIO_SEARCH_TOOLS 找真实工具名，不猜工具名与参数。未连接时明说并给上述入口，不索取密码。
+
 
 用户指定 Google 服务、提供相应链接或上下文已确定所用账号时启用。仅需撰写邮件、起草文案或制作本地文件时，可直接准备内容。不要自动把本地资料同步到 Google。
 

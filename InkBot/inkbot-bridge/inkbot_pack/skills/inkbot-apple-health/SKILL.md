@@ -1,6 +1,12 @@
 ---
 name: inkbot-apple-health
 description: 经 device_health 读取用户在设置›设备访问中授权的苹果健康汇总，用户问步数、睡眠、心率与锻炼时用。
+description_en: "Read authorised health summaries via device_health."
+version: "0.1.0"
+title_zh: "苹果健康"
+title_en: "Apple Health"
+detail_zh: "经 device_health 读取已授权的健康汇总。"
+detail_en: "Read authorised health summaries via device_health."
 ---
 
 # 苹果健康

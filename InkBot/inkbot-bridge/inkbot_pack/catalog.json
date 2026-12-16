@@ -59,225 +59,225 @@
     "inkbot-apple-health": {
       "category": "skill",
       "history": {
-        "15b3d00ef6e710b5d03983c8cfe7b46c22c3232b4973e16be0324d12071ffd2c": "0.1.0"
+        "04f2af6ebfb7e830a286e8dacba47c23075d388f9d973873b4242ce4fdbed5e6": "0.1.0"
       },
-      "sha256": "15b3d00ef6e710b5d03983c8cfe7b46c22c3232b4973e16be0324d12071ffd2c",
+      "sha256": "04f2af6ebfb7e830a286e8dacba47c23075d388f9d973873b4242ce4fdbed5e6",
       "version": "0.1.0"
     },
     "inkbot-booking": {
       "category": "skill",
       "history": {
-        "20ba25b1371fe0efc99f4c1db4a935b49eb3856a27caaaa16e86835a34922beb": "0.1.0"
+        "b7278fab0a5d21bf2bae54d79e18f2a1270a8699f28b86b6b69879621a70b09b": "0.1.0"
       },
-      "sha256": "20ba25b1371fe0efc99f4c1db4a935b49eb3856a27caaaa16e86835a34922beb",
+      "sha256": "b7278fab0a5d21bf2bae54d79e18f2a1270a8699f28b86b6b69879621a70b09b",
       "version": "0.1.0"
     },
     "inkbot-calendly": {
       "category": "skill",
       "history": {
-        "caabcc621f3b3b7364baf1c801a83f86eb642ea626fbc532f5064954798637b5": "0.1.0"
+        "b830ad8d73d9104220954ae035bcd81171eb3d4ec301fd09f0ac267cfad531c4": "0.1.0"
       },
-      "sha256": "caabcc621f3b3b7364baf1c801a83f86eb642ea626fbc532f5064954798637b5",
+      "sha256": "b830ad8d73d9104220954ae035bcd81171eb3d4ec301fd09f0ac267cfad531c4",
       "version": "0.1.0"
     },
     "inkbot-chat-cards": {
       "category": "skill",
       "history": {
-        "3458cb8d358c7e58518d32a16a27c8582bca349c1affe618d2e1713e6c058da1": "0.1.0"
+        "8c79f75c251368ea810fb020853c3d3fe63b13b967f3577b8ccaeb0b510cc56b": "0.1.0"
       },
-      "sha256": "3458cb8d358c7e58518d32a16a27c8582bca349c1affe618d2e1713e6c058da1",
+      "sha256": "8c79f75c251368ea810fb020853c3d3fe63b13b967f3577b8ccaeb0b510cc56b",
       "version": "0.1.0"
     },
     "inkbot-daily-briefing": {
       "category": "skill",
       "history": {
-        "91d21708fcd598d65ea74113d6fc3e0380631c24769a5ecb5a5af892924fa2a2": "0.1.0"
+        "10fc27d708668dcf6fc839e79ea17600b4c6b827479c79ce78e90d30b06ed111": "0.1.0"
       },
-      "sha256": "91d21708fcd598d65ea74113d6fc3e0380631c24769a5ecb5a5af892924fa2a2",
+      "sha256": "10fc27d708668dcf6fc839e79ea17600b4c6b827479c79ce78e90d30b06ed111",
       "version": "0.1.0"
     },
     "inkbot-delivery-qa": {
       "category": "skill",
       "history": {
-        "71b38375443e3cec8d6383db0a5182118605cd04b84b24a99ea89c8df9e52966": "0.1.0"
+        "48e1e2b39eb694095cbc42187c858cd7b851ff8dbcf3218949078fe2f2959692": "0.1.0"
       },
-      "sha256": "71b38375443e3cec8d6383db0a5182118605cd04b84b24a99ea89c8df9e52966",
+      "sha256": "48e1e2b39eb694095cbc42187c858cd7b851ff8dbcf3218949078fe2f2959692",
       "version": "0.1.0"
     },
     "inkbot-flightaware": {
       "category": "skill",
       "history": {
-        "cd79a34b46665d7737da8ea349dcf29b910d487c41633c5c2cc2ce07fde81d1b": "0.1.0"
+        "ad62ab4702e5d8e473cc2795e2ec41c623744747f2d8dfa8e66acf76ec8a2ad2": "0.1.0"
       },
-      "sha256": "cd79a34b46665d7737da8ea349dcf29b910d487c41633c5c2cc2ce07fde81d1b",
+      "sha256": "ad62ab4702e5d8e473cc2795e2ec41c623744747f2d8dfa8e66acf76ec8a2ad2",
       "version": "0.1.0"
     },
     "inkbot-forget": {
       "category": "skill",
       "history": {
-        "d40c12ecf7c5cea95085517e8c7e8527ce94e245568e9f1791b935e8266f5733": "0.1.0"
+        "ed1c9e2ab6bc504e30dd01e0f74713dd362c29c66a2edb739ccc8d7b1f8c2062": "0.1.0"
       },
-      "sha256": "d40c12ecf7c5cea95085517e8c7e8527ce94e245568e9f1791b935e8266f5733",
+      "sha256": "ed1c9e2ab6bc504e30dd01e0f74713dd362c29c66a2edb739ccc8d7b1f8c2062",
       "version": "0.1.0"
     },
     "inkbot-google-forms": {
       "category": "skill",
       "history": {
-        "f80c3dff9e648db7debda5f66e62c0d79b0abd5dfc50ebe77acb795039516fb0": "0.1.0"
+        "200ab89153c0c6125f6a486b99fcfbcdd9e9abb06a1f99850996fe0ca72afcf4": "0.1.0"
       },
-      "sha256": "f80c3dff9e648db7debda5f66e62c0d79b0abd5dfc50ebe77acb795039516fb0",
+      "sha256": "200ab89153c0c6125f6a486b99fcfbcdd9e9abb06a1f99850996fe0ca72afcf4",
       "version": "0.1.0"
     },
     "inkbot-google-slides": {
       "category": "skill",
       "history": {
-        "8c26cba9e6017f742307eeb5b29f449995396bb0a9476caf9b7a197604c380a4": "0.1.0"
+        "0b3819ef36c36f6fabf71c7379ccdad209909dd48d66b8cd8b3c0081ad06d5bf": "0.1.0"
       },
-      "sha256": "8c26cba9e6017f742307eeb5b29f449995396bb0a9476caf9b7a197604c380a4",
+      "sha256": "0b3819ef36c36f6fabf71c7379ccdad209909dd48d66b8cd8b3c0081ad06d5bf",
       "version": "0.1.0"
     },
     "inkbot-google-tasks": {
       "category": "skill",
       "history": {
-        "2f02a4299eca6ac51615c2775aa388921c4cfa709185a20bb605ef805f3674bc": "0.1.0"
+        "de002a61c098546d411a5da5fd622a36c006fd23e72b7d8396c5bb7288596503": "0.1.0"
       },
-      "sha256": "2f02a4299eca6ac51615c2775aa388921c4cfa709185a20bb605ef805f3674bc",
+      "sha256": "de002a61c098546d411a5da5fd622a36c006fd23e72b7d8396c5bb7288596503",
       "version": "0.1.0"
     },
     "inkbot-google-workspace": {
       "category": "skill",
       "history": {
-        "8ea9a1ac383e36b7a41e4e373b050aaaeba608669a8f30890a0cb3a9caf29fe4": "0.1.0"
+        "a09e964e62e659e9ab91c6accbb9d4086641c14491d2e9aad1a8c81ee48e5ac4": "0.1.0"
       },
-      "sha256": "8ea9a1ac383e36b7a41e4e373b050aaaeba608669a8f30890a0cb3a9caf29fe4",
+      "sha256": "a09e964e62e659e9ab91c6accbb9d4086641c14491d2e9aad1a8c81ee48e5ac4",
       "version": "0.1.0"
     },
     "inkbot-granola": {
       "category": "skill",
       "history": {
-        "a56b1fee5441e102ad49766353c623708fb6e6c256f68ea01eb84ceb52447abb": "0.1.0"
+        "6433b2ce3de422b6832c9cbee3d2e5ee11391b54e05a61b24c95f8b242985521": "0.1.0"
       },
-      "sha256": "a56b1fee5441e102ad49766353c623708fb6e6c256f68ea01eb84ceb52447abb",
+      "sha256": "6433b2ce3de422b6832c9cbee3d2e5ee11391b54e05a61b24c95f8b242985521",
       "version": "0.1.0"
     },
     "inkbot-idea-capture": {
       "category": "skill",
       "history": {
-        "61c86a52a265afe6c3c8886d0c278949bc9a6739be49658513ae130a3205ca65": "0.1.0"
+        "90aafde2b986e5c2516b80c3b88e9488a119168290c19783ca338b6804db5591": "0.1.0"
       },
-      "sha256": "61c86a52a265afe6c3c8886d0c278949bc9a6739be49658513ae130a3205ca65",
+      "sha256": "90aafde2b986e5c2516b80c3b88e9488a119168290c19783ca338b6804db5591",
       "version": "0.1.0"
     },
     "inkbot-image-search": {
       "category": "skill",
       "history": {
-        "2505a8102d62f9c6f1fefd7788981b4f8f03847d5a7acbf682d229d66ee2400a": "0.1.0"
+        "8e30405e2bd31758c0d2e93fda4766d421c2530a055161de4fb459c8470c6ef9": "0.1.0"
       },
-      "sha256": "2505a8102d62f9c6f1fefd7788981b4f8f03847d5a7acbf682d229d66ee2400a",
+      "sha256": "8e30405e2bd31758c0d2e93fda4766d421c2530a055161de4fb459c8470c6ef9",
       "version": "0.1.0"
     },
     "inkbot-media-library": {
       "category": "skill",
       "history": {
-        "af735257674c5cd464217c492a96938707cbb5ed44aca072ab631dc28c85dc28": "0.1.0"
+        "a43dfa37a987d4521863ee768c1519bef9b336d27a12fb179387fee15cb2b716": "0.1.0"
       },
-      "sha256": "af735257674c5cd464217c492a96938707cbb5ed44aca072ab631dc28c85dc28",
+      "sha256": "a43dfa37a987d4521863ee768c1519bef9b336d27a12fb179387fee15cb2b716",
       "version": "0.1.0"
     },
     "inkbot-memory-housekeeping": {
       "category": "skill",
       "history": {
-        "1d130e8f3f58c956817df4bdce3f29c9b64872d0e750e57deabbb64166b0ff89": "0.1.0"
+        "79c71f835f83d6c956a0b6a0d64929d5fdc65657ea2f2b3dcd23de02ff86ed05": "0.1.0"
       },
-      "sha256": "1d130e8f3f58c956817df4bdce3f29c9b64872d0e750e57deabbb64166b0ff89",
+      "sha256": "79c71f835f83d6c956a0b6a0d64929d5fdc65657ea2f2b3dcd23de02ff86ed05",
       "version": "0.1.0"
     },
     "inkbot-notion": {
       "category": "skill",
       "history": {
-        "1386e5e9710eb6c8c19f0bac709b1f7739600088b4746dfd9d011507808b2cfd": "0.1.0"
+        "e825043249262cc653e08ce0eae35cada85fb97e58d0a599458887111c7be4d6": "0.1.0"
       },
-      "sha256": "1386e5e9710eb6c8c19f0bac709b1f7739600088b4746dfd9d011507808b2cfd",
+      "sha256": "e825043249262cc653e08ce0eae35cada85fb97e58d0a599458887111c7be4d6",
       "version": "0.1.0"
     },
     "inkbot-opentable": {
       "category": "skill",
       "history": {
-        "cf405ced7caf58ef23c8efb54da00af25e6cca452a1693ace37bfee784ca7c79": "0.1.0"
+        "663c16aafa7d22a8262c176662d4deb8b518a89e8e66b504e33308426f580111": "0.1.0"
       },
-      "sha256": "cf405ced7caf58ef23c8efb54da00af25e6cca452a1693ace37bfee784ca7c79",
+      "sha256": "663c16aafa7d22a8262c176662d4deb8b518a89e8e66b504e33308426f580111",
       "version": "0.1.0"
     },
     "inkbot-outlook-calendar": {
       "category": "skill",
       "history": {
-        "21fbd0ee24fa907331edb19e7e9ad38895589a104d34c2009262572c98bb6863": "0.1.0"
+        "d015d5acd0d39f41e030367478f45000281d42e306c7b7b350561ca1fa0bbe68": "0.1.0"
       },
-      "sha256": "21fbd0ee24fa907331edb19e7e9ad38895589a104d34c2009262572c98bb6863",
+      "sha256": "d015d5acd0d39f41e030367478f45000281d42e306c7b7b350561ca1fa0bbe68",
       "version": "0.1.0"
     },
     "inkbot-outlook-contacts": {
       "category": "skill",
       "history": {
-        "4108f93f2430c779c491be29fbcbaf8eaeebd2c5dcf741b3561497ed5197c749": "0.1.0"
+        "edd916000cb953b6abd68c1759e3583968eb685893c74b6f3516217b6b1cd169": "0.1.0"
       },
-      "sha256": "4108f93f2430c779c491be29fbcbaf8eaeebd2c5dcf741b3561497ed5197c749",
+      "sha256": "edd916000cb953b6abd68c1759e3583968eb685893c74b6f3516217b6b1cd169",
       "version": "0.1.0"
     },
     "inkbot-outlook-mail": {
       "category": "skill",
       "history": {
-        "ab3917106827603f841722edbbfe6fe07b9ac208e902cc2b0757b76b16927d3f": "0.1.0"
+        "4303d4d8f546408cc54176ca496a3f2be594216829876303b085c550e6e4a97a": "0.1.0"
       },
-      "sha256": "ab3917106827603f841722edbbfe6fe07b9ac208e902cc2b0757b76b16927d3f",
+      "sha256": "4303d4d8f546408cc54176ca496a3f2be594216829876303b085c550e6e4a97a",
       "version": "0.1.0"
     },
     "inkbot-shopping": {
       "category": "skill",
       "history": {
-        "9325a01c290209c23c8019dcbdb2e41ac396b0ea852da356d3906fdc880c0eac": "0.1.0"
+        "3b395378af12d8896cf02cbf5c5eec7bb9b7ed65eb5bc71d1a43a97cd9e71a2a": "0.1.0"
       },
-      "sha256": "9325a01c290209c23c8019dcbdb2e41ac396b0ea852da356d3906fdc880c0eac",
+      "sha256": "3b395378af12d8896cf02cbf5c5eec7bb9b7ed65eb5bc71d1a43a97cd9e71a2a",
       "version": "0.1.0"
     },
     "inkbot-skill-authoring": {
       "category": "skill",
       "history": {
-        "83cf8ec790053491d9e2ad9b0f4e5391d879422ff662ef57afbee7115dc89ac1": "0.1.0"
+        "6c82d423b6c84a3955807b1494cded2192416df2066f2c0082e3d3c07c2b84b3": "0.1.0"
       },
-      "sha256": "83cf8ec790053491d9e2ad9b0f4e5391d879422ff662ef57afbee7115dc89ac1",
+      "sha256": "6c82d423b6c84a3955807b1494cded2192416df2066f2c0082e3d3c07c2b84b3",
       "version": "0.1.0"
     },
     "inkbot-tailscale": {
       "category": "skill",
       "history": {
-        "50611e7a9e35785a6e25522878c76a3b4355800bcb564f29888b77af825d3026": "0.1.0"
+        "8496ed688ff1e78a849f875864f4247e686aa1337bf06f89893c549edf2c2b83": "0.1.0"
       },
-      "sha256": "50611e7a9e35785a6e25522878c76a3b4355800bcb564f29888b77af825d3026",
+      "sha256": "8496ed688ff1e78a849f875864f4247e686aa1337bf06f89893c549edf2c2b83",
       "version": "0.1.0"
     },
     "inkbot-travel-planning": {
       "category": "skill",
       "history": {
-        "74ad08606deb574b5c0b1720bf94310ce1f8bf1f4ab973763340e360737166cb": "0.1.0"
+        "632d377681317649f0c1b2fa951fb341df8064e27cfc1197d2d4d27961ad5a43": "0.1.0"
       },
-      "sha256": "74ad08606deb574b5c0b1720bf94310ce1f8bf1f4ab973763340e360737166cb",
+      "sha256": "632d377681317649f0c1b2fa951fb341df8064e27cfc1197d2d4d27961ad5a43",
       "version": "0.1.0"
     },
     "inkbot-tts": {
       "category": "skill",
       "history": {
-        "5abf36b40c1a2798084774a1b3a1708897ac4b3a9c2c7c94d0c1695d5a635965": "0.1.0"
+        "a8179f3d54d26a942159ba8b7bc777903af5a14727ec31c65b534473267d814c": "0.1.0"
       },
-      "sha256": "5abf36b40c1a2798084774a1b3a1708897ac4b3a9c2c7c94d0c1695d5a635965",
+      "sha256": "a8179f3d54d26a942159ba8b7bc777903af5a14727ec31c65b534473267d814c",
       "version": "0.1.0"
     },
     "inkbot-wide-research": {
       "category": "skill",
       "history": {
-        "1f384fca4a2f98921f47a51e6c0bd3e46eaf9575778cfc378173a558aa4749f7": "0.1.0"
+        "7f19fc802b283e5e5c9a27454e40986952ae31ad7f62312039defb05a6db50a4": "0.1.0"
       },
-      "sha256": "1f384fca4a2f98921f47a51e6c0bd3e46eaf9575778cfc378173a558aa4749f7",
+      "sha256": "7f19fc802b283e5e5c9a27454e40986952ae31ad7f62312039defb05a6db50a4",
       "version": "0.1.0"
     },
     "memory/people/INDEX.md": {
