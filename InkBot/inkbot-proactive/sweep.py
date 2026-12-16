@@ -1471,7 +1471,7 @@ def run_signal_sweep(
     reads and updates the open items but posts nothing: waiting nudges stay for the hourly check."""
     settings = store.get_settings()
     if not settings.get("enabled", False):
-        return {"ran": False, "reason": "Proactive Reminders is turned off.", "created_offers": 0}
+        return {"ran": False, "reason": "Proactive is turned off.", "created_offers": 0}
     if trigger == "idle_task" and not settings.get("idle_sweep_enabled", True):
         return {"ran": False, "reason": "Hourly checks are turned off in settings.", "created_offers": 0}
 

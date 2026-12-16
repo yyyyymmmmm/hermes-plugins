@@ -42,7 +42,7 @@ hermes gateway restart
 ## 相关仓库
 
 - Skill 资源库：https://github.com/yyyyymmmmm/hermes-skills  
-- 有天 App：https://github.com/yyyyymmmmm/oneday-app  
+- InkBot App：见 InkBot 目录说明  
 
 ---
 

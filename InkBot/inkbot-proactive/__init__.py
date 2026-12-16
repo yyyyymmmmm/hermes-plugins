@@ -101,7 +101,7 @@ def _json(payload: Dict[str, Any]) -> str:
 def _disabled_reply() -> str:
     return _json({
         "ok": False,
-        "error": "Proactive Reminders is turned off. Turn it on from its page or with `/proactivity on`.",
+        "error": "Proactive is turned off. Turn it on from its page or with `/proactivity on`.",
     })
 
 
@@ -1646,7 +1646,7 @@ def register(ctx) -> None:
             scanning = not was_on and store.get_settings().get("scan_recent_chats") is True and _start_first_scan()
             st = store.get_status(inbox=inbox.describe(store, ideas_inbox, chat_door))
             return (
-                "Proactive Reminders is ON.\n"
+                "Proactive is ON.\n"
                 f"Morning check-in at {st['settings']['checkin_time']} ({st['timezone']}), "
                 f"quiet hours {st['settings']['quiet_start']}–{st['settings']['quiet_end']}.\n"
                 + ("It is reading your recent chats now (nothing is sent).\n" if scanning else "")
@@ -1663,7 +1663,7 @@ def register(ctx) -> None:
         if cmd in ("off", "disable"):
             store.update_settings({"enabled": False}, actor="slash_command")
             _reconcile_checkins()
-            return "Proactive Reminders is OFF. Nothing is added to chats, and check-ins stop."
+            return "Proactive is OFF. Nothing is added to chats, and check-ins stop."
         if cmd == "mode":
             target = parts[1].lower() if len(parts) >= 2 else ""
             if target not in policy.AUTONOMY_MODES:
@@ -1673,7 +1673,7 @@ def register(ctx) -> None:
             return f"Proactivity mode is now '{target}'."
         if cmd == "brief":
             if not _enabled():
-                return "Proactive Reminders is OFF. `/proactivity on` turns it on."
+                return "Proactive is OFF. `/proactivity on` turns it on."
             brief, _ = sweep.refresh_brief(store)
             lines = [f"Brief for {brief['brief_date']}", brief["summary"]]
             for h in brief.get("highlights", [])[:6]:
@@ -1681,7 +1681,7 @@ def register(ctx) -> None:
             return "\n".join(lines)
         if cmd == "packet":
             if not _enabled():
-                return "Proactive Reminders is OFF. `/proactivity on` turns it on."
+                return "Proactive is OFF. `/proactivity on` turns it on."
             slot = parts[1].lower() if len(parts) >= 2 and parts[1].lower() in ("morning", "midday", "evening", "radar", "manual") else "morning"
             pkt = packet.build(store, slot=slot, home=home, profile=profile)
             return pkt.render()
@@ -1706,14 +1706,14 @@ def register(ctx) -> None:
             )
         if cmd in ("check", "sweep"):
             if not _enabled():
-                return "Proactive Reminders is OFF. `/proactivity on` turns it on."
+                return "Proactive is OFF. `/proactivity on` turns it on."
             res = _run_sweep_with_ctx(force_brief=False, trigger="manual")
             if not res.get("ran"):
                 return str(res.get("reason") or "The check did not run.")
             return f"{res.get('summary', 'Checked.')} ({res.get('tokens_used', 0)} tokens)"
         if cmd in ("scout", "checkin"):
             if not _enabled():
-                return "Proactive Reminders is OFF. `/proactivity on` turns it on."
+                return "Proactive is OFF. `/proactivity on` turns it on."
             envelope = turns.checkin_envelope("manual")
             res = chat_door.say(
                 envelope,
@@ -1754,7 +1754,7 @@ def register(ctx) -> None:
     ctx.register_command(
         "proactivity",
         _slash_proactive,
-        description="Proactive Reminders: status, on/off, pause/resume, mode, scout/checkin, packet preview, taste, loops, check, reset.",
+        description="Proactive: status, on/off, pause/resume, mode, scout/checkin, packet preview, taste, loops, check, reset.",
         args_hint="[status|on|off|pause|resume|mode|scout|checkin|packet|brief|loops|taste|check|reset]",
         argument_mode="mixed",
     )
@@ -1780,7 +1780,7 @@ def register(ctx) -> None:
         try:
             ctx.register_cli_command(
                 cli_name,
-                help="Proactive Reminders for this bot: status, on, off, pause, resume, mode, scout, packet, taste, loops, check, reset",
+                help="Proactive for this bot: status, on, off, pause, resume, mode, scout, packet, taste, loops, check, reset",
                 setup_fn=_setup_cli,
                 handler_fn=_run_cli,
             )

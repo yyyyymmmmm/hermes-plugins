@@ -1805,7 +1805,7 @@ test("Settings: Advanced is five groups, one open at a time, each in plain words
     { watch_bots: ["otto", "wren"] },
     { watch_bots: ["wren"] },
   ]);
-  assert.equal(text(byClass(ui.tree, "is-center").slice(-1)[0]), "For this bot only · Proactive Reminders " + version);
+  assert.equal(text(byClass(ui.tree, "is-center").slice(-1)[0]), "For this bot only · Proactive " + version);
   assert.equal(version, "0.8.0-beta.5");
   assert.equal(manifest.label, "InkBot-Proactive");
 });
@@ -2109,7 +2109,7 @@ test("inside InkBot: records only, no Settings tab, no switch, one line to the a
   assert.equal(labelled(ui.tree, "Proactivity"), undefined, "no on/off switch");
   assert.equal(labelled(ui.tree, "Speak Up"), undefined);
   const lines = byClass(ui.tree, "inkbot-pro-foot").map(text);
-  assert.equal(lines.filter((line) => line === "Change settings in Settings › Proactive Reminders.").length, 1);
+  assert.equal(lines.filter((line) => line === "Change settings in Settings › Proactive.").length, 1);
   // The keyboard wraps over the three tabs.
   byRole(ui.tree, "tab")[0].props.onKeyDown(Object.assign(event(), { key: "ArrowLeft" }));
   await ui.settle();

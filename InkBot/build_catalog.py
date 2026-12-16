@@ -78,8 +78,15 @@ def build(root=ROOT, check=False):
               for name, checksum in files(pack / group).items()}
     if manifest["files"] != actual:
         raise ValueError("Bundled pack differs from its manifest")
-    items = build_items(manifest, old.get("items", {}),
-                        reset=manifest["version"] == "0.1.0" and old.get("packVersion") != "0.1.0")
+    bundled_old = {}
+    if (pack / "catalog.json").exists():
+        try:
+            bundled_old = json.loads((pack / "catalog.json").read_bytes())
+        except ValueError:
+            bundled_old = {}
+    items = build_items(manifest, bundled_old.get("items", old.get("items", {})),
+                        reset=manifest["version"] == "0.1.0"
+                        and bundled_old.get("packVersion", old.get("packVersion")) != "0.1.0")
     kit = dict(schema=1, packVersion=manifest["version"], items=items)
     bundled = encode(kit)
     plugins = {}

@@ -3,15 +3,15 @@
   "pack_catalog": "inkbot-bridge/inkbot_pack/catalog.json",
   "plugins": {
     "inkbot-bridge": {
-      "sha256": "96415e66f31093ce11eac002278bb812384da60a7bdd96e124ca78a3e5166cba",
+      "sha256": "b3732d93c42e85947472d83e18f82d2369d538b570eb315decefe82308abb2ac",
       "version": "0.1.0"
     },
     "inkbot-browser": {
-      "sha256": "c7db9311fff74f3c126c17091f9664d2209beac534ecf9d5047fce271a95d3d5",
+      "sha256": "b550433536989da8291d02e40b171c7dd80beedbe48ff79c406e259a337d1172",
       "version": "0.1.0"
     },
     "inkbot-proactive": {
-      "sha256": "2ec834da757d9e1311176c439789f4f47b2064c4d6c351e7924b3b1d74f3490d",
+      "sha256": "23430b5c15ed53c18e751bf11eb09a9cd1e8304296a601dc5e73cc5a96e19f9d",
       "version": "0.1.0"
     },
     "inkbot-screen": {

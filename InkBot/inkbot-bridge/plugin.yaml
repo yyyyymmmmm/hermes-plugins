@@ -5,10 +5,10 @@ kind: standalone
 label: InkBot-Bridge
 display_name:
   zh: "手机互联"
-  en: "Phone Link"
-description: "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。 / InkBot Phone Link: tasks and goals, session state, device collaboration and optional encrypted push."
+  en: "Mobile Link"
+description: "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。 / InkBot Mobile Link: tasks and goals, session state, device collaboration and optional encrypted push."
 description_zh: "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。"
-description_en: "InkBot Phone Link: tasks and goals, session state, device collaboration and optional encrypted push."
+description_en: "InkBot Mobile Link: tasks and goals, session state, device collaboration and optional encrypted push."
 requires_hermes: ">=0.22"
 dependencies:
   required: []
@@ -57,6 +57,8 @@ provides_hooks:
   - transform_tool_result
   - on_session_end
 optional_env:
+  - name: FLIGHTAWARE_API_KEY
+    description: "FlightAware AeroAPI key for the flight-status skill (not in the Composio catalog)"
   - name: INKBOT_APNS_KEY_PATH
     description: "Direct APNs signing key (.p8) path on the gateway"
   - name: INKBOT_APNS_KEY_ID

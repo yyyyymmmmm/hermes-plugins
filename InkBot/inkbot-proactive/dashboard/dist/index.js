@@ -57,7 +57,7 @@
   function tabList() {
     return inHQ() ? ALL_TABS.filter(function (entry) { return entry[0] !== "settings"; }) : ALL_TABS;
   }
-  const INKBOT_SETTINGS_LINE = "Change settings in Settings › Proactive Reminders.";
+  const INKBOT_SETTINGS_LINE = "Change settings in Settings › Proactive.";
 
   // [proactivity-080] The one sentence that says what it is, and the one that says what it reads.
   // [proactivity-080] Word for word the app's ProactivityBeta.featureSentence and .disclosure (’ included).
@@ -3972,7 +3972,7 @@
         )
       ),
 
-      h("p", { className: "inkbot-pro-foot is-center" }, "For this bot only · Proactive Reminders " + (st.version || ""))
+      h("p", { className: "inkbot-pro-foot is-center" }, "For this bot only · Proactive " + (st.version || ""))
     );
   }
 

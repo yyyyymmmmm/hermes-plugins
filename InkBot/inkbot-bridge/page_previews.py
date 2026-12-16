@@ -21,7 +21,7 @@ log = logging.getLogger("inkbot-bridge")
 
 MARK = "_inkbot_page_previews"
 # The preview column the list's query gets while the wrapper is on; the marker is how the read finds that query.
-BLANK = "/* hermes-hq page previews */ '' AS _preview_raw"
+BLANK = "/* inkbot page previews */ '' AS _preview_raw"
 # A chunk of ids per follow-up read, under SQLite's oldest bound-variable limit (999).
 CHUNK = 500
 

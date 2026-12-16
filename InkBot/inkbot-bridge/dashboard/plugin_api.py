@@ -238,6 +238,7 @@ class DeviceIn(BaseModel):
     kinds: dict[str, bool] = Field(default_factory=dict)
     previews: bool = True  # Settings › Notifications › Show Previews in the app
     seal: str = Field(default="", max_length=64)  # base64 AES-256 key: alerts to this device are sealed with it
+    inkbot_seal_proof: str = Field(default="", max_length=256)  # client proof for the seal key (inkbot-bridge seal v1)
     account: str = Field(default="", max_length=64)  # the app's opaque account tag, echoed in alerts
 
 
@@ -247,6 +248,7 @@ class LogsIn(BaseModel):
     app: str = Field(default="", max_length=40)
     reason: str = Field(default="", max_length=40)
     lost: bool = False
+    history_path: str = Field(default="", max_length=128)  # e.g. inkbot-bridge-performance.v1
 
 
 class ApprovalIn(BaseModel):
@@ -296,7 +298,7 @@ sys.modules[_prompt_spec.name] = prompt_deploy
 _prompt_spec.loader.exec_module(prompt_deploy)
 
 
-def _prompt_action(profile, key, body=None):
+def _prompt_action(profile, key, body=None, locale=None):
     try:
         from hermes_cli.web_server_cron import _cron_profile_home
         if not profile or not isinstance(key, str) or key not in prompt_deploy.TEMPLATE_IDS:
@@ -305,7 +307,7 @@ def _prompt_action(profile, key, body=None):
         if name != profile or (body is not None and body.get("profile") != name):
             raise HTTPException(409, detail="档案已变化，请刷新后再操作。")
         if body is None:
-            data = prompt_deploy.preview(home, name, key)
+            data = prompt_deploy.preview(home, name, key, locale=locale)
         else:
             data = prompt_deploy.apply(home, name, body)
         return JSONResponse(content=data, headers={"Cache-Control": "private, no-store", "Pragma": "no-cache"})
@@ -318,8 +320,8 @@ def _prompt_action(profile, key, body=None):
 
 
 @router.get("/deployment/prompt")
-def prompt_status(profile: str, template: str):
-    return _prompt_action(profile, template)
+def prompt_status(profile: str, template: str, locale: str | None = None):
+    return _prompt_action(profile, template, locale=locale)
 
 
 @router.post("/deployment/prompt")
