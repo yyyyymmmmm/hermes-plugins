@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import deployment as d
 
@@ -27,7 +28,8 @@ class DeploymentTests(unittest.TestCase):
         (self.home / "SOUL.md").write_text("private")
         items = self.rows()
         self.assertEqual(len(items), 38)
-        self.assertEqual(sum(x["state"] == "missing" for x in items.values()), 4)
+        self.assertEqual(sum(x["state"] == "missing" for x in items.values()), 28)
+        self.assertEqual(sum("warning" in x for x in items.values()), 24)
         self.assertEqual(set(self.home.iterdir()), {self.home / "SOUL.md"})
         for key in ("SOUL.md", self.slug):
             self.assertNotEqual(d.preview(key, pack=self.pack)["content"], "private")
@@ -74,6 +76,86 @@ class DeploymentTests(unittest.TestCase):
         self.assertNotEqual(self.path.read_bytes(), previous)
         self.rows("restore", self.slug)
         self.assertEqual(self.path.read_bytes(), previous)
+
+    def test_select_all_and_restore(self):
+        inventory = d.run(self.home, pack=self.pack)
+        self.assertEqual(set(inventory["promptIDs"]), set(d._TEMPLATES))
+        tokens = {x["id"]: x["token"] for x in inventory["items"] if x["category"] == "skill"}
+        self.assertEqual(len(tokens), 28)
+        body = {"action": "install", "ids": list(tokens), "tokens": tokens, "overwrite": []}
+        installed = d.run(self.home, body, pack=self.pack)["items"]
+        skills = [x for x in installed if x["category"] == "skill"]
+        self.assertTrue(all(x["state"] == "current" and x["canRestore"] and x["restoreSha256"] == ""
+                            for x in skills))
+        body.update(action="restore", tokens={x["id"]: x["token"] for x in skills})
+        restored = d.run(self.home, body, pack=self.pack)["items"]
+        self.assertEqual(sum(x["state"] == "missing" for x in restored), 28)
+
+    def test_explicit_custom_override(self):
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("personal")
+        hidden = self.path.parent / ".secret"
+        hidden.write_text("private-value")
+        diff = d.preview(self.slug, pack=self.pack, home=self.home)["diff"]
+        self.assertIn("personal", diff)
+        self.assertNotIn("private-value", diff)
+        self.assertNotIn(".secret", diff)
+        item = self.rows()[self.slug]
+        body = {"action": "install", "ids": [self.slug], "tokens": {self.slug: item["token"]}}
+        with self.assertRaises(d.Conflict):
+            d.run(self.home, body, pack=self.pack)
+        body.update(overwrite=[self.slug])
+        with self.assertRaises(ValueError):
+            d.run(self.home, {k: v for k, v in body.items() if k != "tokens"}, pack=self.pack)
+        self.path.write_text("edited")
+        with self.assertRaises(d.Conflict):
+            d.run(self.home, body, pack=self.pack)
+        self.assertEqual(self.path.read_text(), "edited")
+        item = self.rows()[self.slug]
+        body["tokens"][self.slug] = item["token"]
+        d.run(self.home, body, pack=self.pack)
+        installed = self.rows()[self.slug]
+        self.assertEqual(installed["restoreSha256"], item["installedSha256"])
+        self.assertFalse(hidden.exists())
+        with self.assertRaises(d.Conflict):
+            d.run(self.home, body, pack=self.pack)
+        prior = self.rows("restore", self.slug)[self.slug]
+        self.assertEqual(prior["state"], "modified")
+        self.assertEqual(prior["installedSha256"], item["installedSha256"])
+        self.assertEqual(self.path.read_text(), "edited")
+        self.assertEqual(hidden.read_text(), "private-value")
+        with self.assertRaises(d.Conflict):
+            self.rows("install", self.slug)
+
+    def test_batch_conflict_before_write(self):
+        other = "inkbot-shopping"
+        rows = self.rows()
+        ids = [self.slug, other]
+        body = {"action": "install", "ids": ids, "tokens": {i: rows[i]["token"] for i in ids}}
+        (self.home / "skills" / other).mkdir(parents=True)
+        with self.assertRaises(d.Conflict):
+            d.run(self.home, body, pack=self.pack)
+        self.assertFalse(self.path.exists())
+
+    def test_rollback_preserves_custom_skill_if_second_install_fails(self):
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("personal")
+        ids = [self.slug, "inkbot-shopping"]
+        rows = self.rows()
+        body = {"action": "install", "ids": ids, "overwrite": [self.slug],
+                "tokens": {i: rows[i]["token"] for i in ids}}
+        stage = d._stage
+
+        def fail_second(path, tree):
+            if path.name == "inkbot-shopping.new":
+                raise OSError("fixture")
+            stage(path, tree)
+
+        with patch.object(d, "_stage", side_effect=fail_second), self.assertRaises(OSError):
+            d.run(self.home, body, pack=self.pack)
+        self.assertEqual(self.path.read_text(), "personal")
+        self.assertFalse((self.home / "skills" / ids[1]).exists())
+        self.assertEqual(self.rows()[self.slug]["state"], "modified")
 
     def test_symlinks(self):
         (self.home / "skills").symlink_to(self.pack / "skills")

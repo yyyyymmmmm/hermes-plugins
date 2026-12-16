@@ -265,8 +265,10 @@ def _deployment(profile, body=None, preview=None):
     try:
         from hermes_cli.web_server_cron import _cron_profile_home
         name, home = _cron_profile_home(profile)
+        if (profile and name != profile) or (body is not None and not profile):
+            raise HTTPException(409, detail="请核对目标档案。")
         if preview is not None:
-            return deployment.preview(preview)
+            return JSONResponse(content=deployment.preview(preview, home=home), headers={"Cache-Control": "private, no-store"})
         return {**deployment.run(home, body), "profile": name}
     except deployment.Conflict as error:
         raise HTTPException(409, detail=str(error)) from None
@@ -297,7 +299,7 @@ _prompt_spec.loader.exec_module(prompt_deploy)
 def _prompt_action(profile, key, body=None):
     try:
         from hermes_cli.web_server_cron import _cron_profile_home
-        if not profile or key not in ("SOUL.md", "SYSTEM_PROMPT.md", "AGENTS.md"):
+        if not profile or not isinstance(key, str) or key not in prompt_deploy.TEMPLATE_IDS:
             raise ValueError()
         name, home = _cron_profile_home(profile)
         if name != profile or (body is not None and body.get("profile") != name):

@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import prompt_deploy as d
 
@@ -73,7 +74,7 @@ class PromptTests(unittest.TestCase):
     def test_workspace(self):
         work = self.home / "workspace"
         work.mkdir()
-        self.assertFalse(self.view("AGENTS.md")["canApply"])
+        self.assertTrue(self.view("AGENTS.md")["canApply"])
         self.cfg.write_text("terminal:\n  cwd: " + str(work))
         applied = self.save(self.view("AGENTS.md"))
         self.assertTrue(applied["managed"])
@@ -81,6 +82,76 @@ class PromptTests(unittest.TestCase):
         self.assertFalse((work / "AGENTS.md").exists())
         (work / "HERMES.md").write_text("existing")
         self.assertFalse(self.view("AGENTS.md")["canApply"])
+
+
+    def test_all_templates(self):
+        self.assertEqual(len(d.TEMPLATE_IDS), 10)
+        for key in sorted(d.TEMPLATE_IDS - d._MEMORY):
+            with self.subTest(key=key):
+                page = self.view(key)
+                self.assertTrue(page["canApply"], page["detail"])
+                self.assertTrue(page["canReplace"])
+                original = page["current"]
+                merged = self.save(page)
+                self.assertEqual(merged["current"], page["proposed"])
+                self.assertIn(original, merged["current"])
+                replaced = self.save(merged, "replace")
+                self.assertEqual(replaced["current"], merged["replacement"])
+                self.assertFalse(replaced["canReplace"])
+                self.assertFalse(replaced["canApply"])
+                self.assertNotIn("hidden_value", json.dumps(replaced))
+                restored = self.save(replaced, "restore")
+                self.assertEqual(restored["current"], merged["current"])
+                self.assertEqual(self.save(restored, "restore")["current"], original)
+
+    def test_native_memory(self):
+        native = self.home / "memories"
+        native.mkdir()
+        path = native / "MEMORY.md"
+        path.write_text("A\n§\nB\n")
+        first = self.view("MEMORY.md")
+        self.assertEqual(first["memoryEntries"], ["A","B"])
+        with self.assertRaises(ValueError):
+            self.save(first, "replace", entryIndex=1, memoryText="C")
+        saved = self.save(first, "replace", entryIndex=1, memoryText="C", confirmMemory=True)
+        self.assertEqual(path.read_text(), "A\n§\nC")
+        with self.assertRaises(d.Conflict):
+            self.save(first, memoryText="stale")
+        with self.assertRaises(ValueError):
+            self.save(saved, "restore")
+        self.save(saved, "restore", confirmMemory=True)
+        self.assertEqual(path.read_text(), "A\n§\nB\n")
+        for bad in ("", "A", "X\n§\nY", "M" * 5000, first["memoryTemplate"]):
+            with self.assertRaises(d.Conflict):
+                self.save(first, memoryText=bad)
+        path.write_text("edited")
+        with self.assertRaises(d.Conflict):
+            self.save(first, memoryText="new")
+        self.assertFalse((self.home / "workspace").exists())
+
+    def test_memory_disabled(self):
+        self.cfg.write_text("memory:\n  memory_enabled: false\n")
+        self.assertFalse(self.view("MEMORY.md")["canApply"])
+
+    def test_backup_failure_rolls_back(self):
+        before = self.soul.read_bytes()
+        replace = d._replace
+
+        def fail_receipt(path, expected, value):
+            if path.name.endswith(".json"):
+                raise OSError("simulated disk failure")
+            replace(path, expected, value)
+
+        with patch.object(d, "_replace", fail_receipt), self.assertRaises(OSError):
+            self.save(self.view(), "replace")
+        self.assertEqual(self.soul.read_bytes(), before)
+
+    def test_nested_symlink(self):
+        (self.home / "memories").symlink_to(self.home)
+        page = self.view("memory/people/INDEX.md")
+        self.assertFalse(page["canApply"])
+        self.assertFalse(page["canReplace"])
+        self.assertFalse(page["canRestore"])
 
 
 if __name__ == "__main__":
