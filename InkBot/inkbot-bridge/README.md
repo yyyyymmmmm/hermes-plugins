@@ -23,7 +23,7 @@ Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为「手机互联 (Mob
 
 手机互联 0.1.0 随附 InkBot-Pack 0.1.0。查看清单不会写入档案。安装技能也不会自动授予外部服务、设备或账户权限。
 
-- **技能**　28 项都可选择。推荐项为调研、交付、购物和旅行。其余项目有依赖说明。点技能名称查看新版和文件差异。已有个人改动的目录默认保留，明确选择覆盖后会备份并替换整个目录，包括额外文件。恢复会还原上次版本，首次安装后恢复会移除新增技能。
+- **技能**　部署页 v7：28 项中 4 项核心技能可安装（调研、交付、购物、旅行）；其余 24 项尚未适配，部署层真拦截、不可安装，清单中标注拦截原因与依赖（中英文）。点技能名称查看新版和文件差异。已有个人改动的目录默认保留，明确选择覆盖后会备份并替换整个目录，包括额外文件。恢复会还原上次版本，首次安装后恢复会移除新增技能。
 - **模板**　逐项对照当前和目标全文。合并保留个人内容并维护规则区块。覆盖替换所选文件或字段。写入后重新读取并核对备份。遇到手动编辑或旧预览，请重新读取后再决定。
 - **位置**　工作风格写入档案的 `SOUL.md`。系统提示词只改 `config.yaml` 的 `agent.system_prompt`。身份、交付说明和工作区规则写入当前档案的 `workspace/`。请核对当前会话实际使用的工作目录。
 - **Hermes 原生记忆**　只有一个入口。选择新增、修改一条或恢复。五份参考模板只提供填写提示。保存的真实内容写入当前档案的 `memories/MEMORY.md`，新会话加载。不会写入 `USER.md` 或新建工作区记忆副本。修改、恢复需要明确确认。若其他会话已改动记忆，需重新读取。
@@ -33,4 +33,4 @@ Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为「手机互联 (Mob
 
 清单和技能操作使用 `/api/plugins/inkbot-bridge/deployment`。读取时指定 `profile`，可用 `preview` 查看一项。提交时在请求体中传递选中项的 `ids` 和对应的 `tokens`，仅把明确批准替换的技能 ID 放入 `overwrite`。恢复使用 `restore`。
 
-模板操作使用 `/api/plugins/inkbot-bridge/deployment/prompt`。预览返回当前内容、可用操作和摘要。提交时携带本次预览的摘要，修改或恢复记忆还需要 `confirmMemory`。旧摘要被拒绝后重新读取，勿自动重试。发布前在 Bridge 目录运行 `python3 -B -m unittest test_deployment test_prompt_deploy`，并在插件集合根目录运行 `python3 -B build_catalog.py --check`。
+模板操作使用 `/api/plugins/inkbot-bridge/deployment/prompt`。预览返回当前内容、可用操作和摘要。提交时携带本次预览的摘要，修改或恢复记忆还需要 `confirmMemory`。旧摘要被拒绝后重新读取，勿自动重试。发布前在本目录（`inkbot-bridge/`）运行 `python3 -B -m unittest test_deployment test_prompt_deploy`，并在插件集合根目录运行 `python3 -B build_catalog.py --check`。

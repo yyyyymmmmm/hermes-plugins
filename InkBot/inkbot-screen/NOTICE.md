@@ -1,4 +1,4 @@
-# InkBot-Screen
+# 屏幕共享 (Screen Sharing)
 
 Derived from the Python gateway plugin and Swift macOS helper sources of Hermes HQ Screen 1.1.0 in the GPLv3 HQ source distribution. Original authors retain their rights. See LICENSE. InkBot is independent of HQ. No upstream app binary or Apple signing identity is included.
 
