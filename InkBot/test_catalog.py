@@ -50,7 +50,7 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(report["packVersion"], data["version"])
             data["prompts"] = ["standing-context/SOUL.md", "standing-context/MEMORY.md", "bad"]
             manifest.write_text(json.dumps(data))
-            self.assertEqual(deployment.run(home, pack=pack)["promptIDs"], ["SOUL.md"])
+            self.assertCountEqual(deployment.run(home, pack=pack)["promptIDs"], ["SOUL.md", "MEMORY.md"])
             del data["prompts"]
             manifest.write_text(json.dumps(data))
             self.assertEqual(deployment.run(home, pack=pack)["promptIDs"], [])

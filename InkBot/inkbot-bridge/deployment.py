@@ -1,6 +1,7 @@
 """Profile-scoped installation of verified, bundled InkBot skills. GET is read-only."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import os
@@ -14,7 +15,11 @@ PACK = Path(__file__).parent / "inkbot_pack"
 _LOCK = threading.RLock()
 _SLUG = re.compile(r"inkbot-[a-z0-9]+(?:-[a-z0-9]+)*")
 _SHA = re.compile("[a-f0-9]{64}")
-_NO_CARDS = "当前聊天协议不支持此技能，已停用部署。"
+_TEMPLATES = (
+    "SOUL.md", "SYSTEM_PROMPT.md", "AGENTS.md", "IDENTITY.md", "INBOX.md", "MEMORY.md",
+    "memory/people/INDEX.md", "memory/people/_template.md", "memory/scenes/work.md",
+    "deliverables/README.md",
+)
 
 
 class Conflict(Exception):
@@ -39,7 +44,7 @@ def _tree(root):
                 raise Conflict("目录包含额外空目录，已停止。")
             files.update({p.name + "/" + name: data for name, data in nested.items()})
             budget -= sum(map(len, nested.values()))
-        elif p.is_file() and p.stat().st_size <= budget:
+        elif p.is_file() and p.stat().st_nlink == 1 and p.stat().st_size <= budget:
             files[p.name] = p.read_bytes()
             budget -= len(files[p.name])
         else:
@@ -94,19 +99,47 @@ def _catalog(pack):
     for slug, tree in trees.items():
         if "SKILL.md" not in tree or slug not in m["skill_titles"]:
             raise Conflict("技能清单不完整。")
-        reason = _NO_CARDS if slug == "inkbot-chat-cards" else m["blocked"].get(slug)
+        reason = m["blocked"].get(slug)
         if (slug not in allowed or slug in m["blocked"]) and not reason:
             reason = "此技能尚未适配。"
         items[slug] = dict(id=slug, title=m["skill_titles"][slug], category="skill",
-                           state="blocked" if reason else "missing", detail=reason or "尚未安装",
-                           canRestore=False)
+                           state="missing", detail="尚未安装", canRestore=False)
+        if reason:
+            items[slug]["warning"] = reason
     for key, item in items.items():
         item["sha256"] = (_digest(trees[key]) if key in trees
                           else _sha(files["standing-context/" + key]))
     return items, trees, files
 
 
-def preview(key, *, pack=PACK):
+def _changes(actual, proposed):
+    # Only disclose Markdown paths that are part of this bundle. Never render extra
+    # files (including credentials) from a privately maintained skill directory.
+    lines = []
+    extra = len(actual.keys() - proposed.keys())
+    if extra:
+        lines.append(f"另有 {extra} 个包外文件，覆盖将移除它们，可从本次备份恢复。")
+    for name, data in sorted(proposed.items()):
+        before = actual.get(name)
+        if before == data:
+            continue
+        if not name.endswith(".md") or (before and len(before) > 512_000):
+            lines.append(name + " · 内容已变化，未展示。")
+            continue
+        if before is None:
+            lines.append(name + " · 新增")
+            continue
+        try:
+            old = before.decode("utf8").splitlines(keepends=True)
+            new = data.decode("utf8").splitlines(keepends=True)
+        except UnicodeError:
+            lines.append(name + " · 非文本内容，未展示。")
+            continue
+        lines.append("".join(difflib.unified_diff(old, new, "当前/" + name, "新版/" + name)))
+    return "\n".join(lines)
+
+
+def preview(key, *, home=None, pack=PACK):
     items, trees, files = _catalog(pack)
     if not isinstance(key, str) or key not in items:
         raise ValueError("不存在此模板或技能。")
@@ -115,7 +148,12 @@ def preview(key, *, pack=PACK):
     for name, document in sorted(trees.get(key, {}).items()):
         if name.startswith("references/") and name.endswith(".md"):
             content += "\n\n—— " + name + " ——\n\n" + document.decode("utf8")
-    return {"title": items[key]["title"], "content": content}
+    result = {"title": items[key]["title"], "content": content}
+    if home is not None and key in trees:
+        target = _directory(_directory(Path(home)) / "skills") / key
+        if target.exists() and not target.is_symlink():
+            result["diff"] = _changes(_tree(target), trees[key])
+    return result
 
 
 def _directory(path):
@@ -132,9 +170,11 @@ def _records(root):
     if not isinstance(result, dict):
         raise Conflict("部署记录不可用。")
     for key, record in result.items():
-        if not _SLUG.fullmatch(key) or not isinstance(record, list) or len(record) != 2:
+        if not _SLUG.fullmatch(key) or not isinstance(record, list) or len(record) not in (2, 3):
             raise Conflict("部署记录无效。")
-        if any(not isinstance(x, str) or (x and not _SHA.fullmatch(x)) for x in record) or not record[0]:
+        if len(record) == 3 and (record[2] != "custom" or not record[1]):
+            raise Conflict("备份来源无效。")
+        if any(not isinstance(x, str) or (x and not _SHA.fullmatch(x)) for x in record[:2]) or not record[0]:
             raise Conflict("部署摘要无效。")
     return result
 
@@ -157,6 +197,8 @@ def _inspect(home, pack):
         try:
             current = _installed(skills / key)
             record = records.get(key)
+            row["token"] = _sha(json.dumps([str(home.resolve()), key, current, row["sha256"],
+                                            row.get("warning"), record]).encode())
             if current:
                 row["installedSha256"] = current
             if not current:
@@ -164,10 +206,11 @@ def _inspect(home, pack):
             if not record or current != record[0]:
                 row.update(state="modified", detail="已有个人文件或本地改动，已保留。")
                 continue
+            if not record[1] or _installed(root / record[1]) == record[1]:
+                row.update(canRestore=True, restoreSha256=record[1])
             latest = current == _digest(tree)
             row.update(state="current" if latest else "update",
-                       detail="文件已核验，新会话中确认可用性。" if latest else "部署包中有不同版本。",
-                       canRestore=not record[1] or _installed(root / record[1]) == record[1])
+                       detail="文件已核验，新会话中确认可用性。" if latest else "部署包中有不同版本。")
         except Conflict as exc:
             row.update(state="blocked", detail=str(exc))
     return items, trees, records
@@ -193,12 +236,18 @@ def _stage(path, tree):
         raise Conflict("暂存文件核验失败。")
 
 
-def _apply(home, pack, root, ids, action):
+def _apply(home, pack, root, ids, action, tokens, overwrite):
     items, trees, records = _inspect(home, pack)
     for key in ids:
         row = items.get(key)
-        if not row or row["category"] != "skill" or row["state"] in ("blocked", "modified"):
-            raise Conflict("选择中包含不可部署、未知或用户已修改的项目。")
+        if not row or row["category"] != "skill" or row["state"] == "blocked":
+            raise Conflict("选择中包含不可部署或未知的项目。")
+        if tokens is not None and tokens[key] != row["token"]:
+            raise Conflict("档案、技能或部署包已变化，请重新检查。")
+        if action == "install" and row.get("warning") and tokens is None:
+            raise Conflict("请更新客户端，核对技能依赖后单独选择。")
+        if (row["state"] == "modified") != (key in overwrite):
+            raise Conflict("技能已被修改，请核对差异并明确选择覆盖。")
         if action == "restore" and not row["canRestore"]:
             raise Conflict("无法恢复，请重新检查备份及用户改动。")
     skills = home / "skills"
@@ -210,12 +259,12 @@ def _apply(home, pack, root, ids, action):
             if action == "install" and items[key]["state"] == "current":
                 continue
             target = skills / key
-            old, prior = records.get(key, ["", ""])
-            if items[key]["state"] == "missing":
-                old = ""
+            old = items[key].get("installedSha256", "")
+            record = records.get(key, ["", ""])
+            prior = record[1]
             if action == "restore":
                 tree = _tree(root / prior) if prior else None
-                if tree and _digest(tree) != prior:
+                if tree is not None and _digest(tree) != prior:
                     raise Conflict("备份核验失败。")
             else:
                 tree = trees[key]
@@ -241,7 +290,13 @@ def _apply(home, pack, root, ids, action):
                 undo.callback(target.rename, new)
                 if _installed(target) != _digest(tree):
                     raise Conflict("安装后核验失败。")
-                records[key] = [_digest(tree), old]
+                if action == "restore" and len(record) == 3:
+                    # A recovered personal version must never become auto-updatable.
+                    del records[key]
+                else:
+                    records[key] = [_digest(tree), old]
+                    if key in overwrite:
+                        records[key].append("custom")
             else:
                 del records[key]
             changed += 1
@@ -257,9 +312,10 @@ def _versions(pack, items):
     # attach only to known digests. Never read a user's private prompt text.
     manifest = json.loads((pack / "manifest.json").read_bytes())
     prompts = manifest.get("prompts")
-    allowed = ("SOUL.md", "SYSTEM_PROMPT.md", "AGENTS.md")
+    allowed = _TEMPLATES
     prompt_ids = [key for key in allowed if key in items and isinstance(prompts, list)
-                  and "standing-context/" + key in prompts]
+                  and "standing-context/" + key in prompts and key not in manifest["blocked"]
+                  and "standing-context/" + key not in manifest["blocked"]]
     for key in prompt_ids:
         items[key].update(state="preview", detail="可预览模板并单独核对差异，确认后再应用。此处版本仅代表随包模板。")
     path = pack / "catalog.json"
@@ -285,21 +341,30 @@ def _versions(pack, items):
 
 def run(home, body=None, *, pack=PACK):
     if body is not None:
-        if (type(body) is not dict or set(body) != {"ids", "action"}
+        if (type(body) is not dict or not {"ids", "action"} <= set(body) <= {
+                    "ids", "action", "tokens", "overwrite"}
                 or body["action"] not in ("install", "restore")
                 or type(body["ids"]) is not list or not 1 <= len(body["ids"]) <= 100
                 or any(type(i) is not str or not _SLUG.fullmatch(i) for i in body["ids"])
                 or len(set(body["ids"])) != len(body["ids"])):
             raise ValueError("部署参数无效。")
+        tokens, overwrite = body.get("tokens"), body.get("overwrite", [])
+        if "tokens" in body and (type(tokens) is not dict or set(tokens) != set(body["ids"])
+                                  or any(type(v) is not str or not _SHA.fullmatch(v) for v in tokens.values())):
+            raise ValueError("所选项目的核对凭据不完整。")
+        if (type(overwrite) is not list or any(type(x) is not str for x in overwrite)
+                or len(set(overwrite)) != len(overwrite) or not set(overwrite) <= set(body["ids"])
+                or (overwrite and (tokens is None or body["action"] != "install"))):
+            raise ValueError("覆盖选择无效。")
     home = Path(home)
     if not home.is_dir() or home.is_symlink():
         raise Conflict("档案目录不可用。")
     with _LOCK:
-        msg = "技能和模板随 Bridge 更新。查看清单不会改动档案，记忆模板仅供预览。"
+        msg = "技能和模板随 Bridge 更新。查看清单不会改动档案，覆盖前请核对差异和依赖。"
         if body is not None:
             root = _directory(home / ".inkbot-deployment")
             with _exclusive(root):
-                n = _apply(home, pack, root, body["ids"], body["action"])
+                n = _apply(home, pack, root, body["ids"], body["action"], tokens, overwrite)
             msg = f"已{'恢复' if body['action'] == 'restore' else '部署'} {n} 项，请在新会话核实可用性。"
         items, _, _ = _inspect(home, pack)
         return dict(items=list(items.values()), message=msg, **_versions(pack, items))

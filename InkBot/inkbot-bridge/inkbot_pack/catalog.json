@@ -20,18 +20,20 @@
     "INBOX.md": {
       "category": "memory",
       "history": {
+        "02e035b47503412c3c23b33995424b5795b98719248d52b76fb355addc20a546": "1.0.1",
         "abd0c46e3f45332234fe37e53ccd14354baf26e58f1ec2cbe1c03f3a76361a0c": "1.0.0"
       },
-      "sha256": "abd0c46e3f45332234fe37e53ccd14354baf26e58f1ec2cbe1c03f3a76361a0c",
-      "version": "1.0.0"
+      "sha256": "02e035b47503412c3c23b33995424b5795b98719248d52b76fb355addc20a546",
+      "version": "1.0.1"
     },
     "MEMORY.md": {
       "category": "memory",
       "history": {
-        "dbd72e8ec8413c24f435ed440782eed97ab9ac47f1eac71f693b070d8859f745": "1.0.0"
+        "dbd72e8ec8413c24f435ed440782eed97ab9ac47f1eac71f693b070d8859f745": "1.0.0",
+        "de19473b552b094e4f6b55d39a68747034a02035f37d45b29fcb9486695b745b": "1.0.1"
       },
-      "sha256": "dbd72e8ec8413c24f435ed440782eed97ab9ac47f1eac71f693b070d8859f745",
-      "version": "1.0.0"
+      "sha256": "de19473b552b094e4f6b55d39a68747034a02035f37d45b29fcb9486695b745b",
+      "version": "1.0.1"
     },
     "SOUL.md": {
       "category": "prompt",
@@ -285,28 +287,31 @@
     "memory/people/INDEX.md": {
       "category": "memory",
       "history": {
-        "91a31e27eaf9bd7457d65406507c11b7c885e49dd0ab2243dca483126f5f3ee0": "1.0.0"
+        "91a31e27eaf9bd7457d65406507c11b7c885e49dd0ab2243dca483126f5f3ee0": "1.0.0",
+        "b1bab1962d40a5d94e9159f7505383b109a49c7138778ee0d764f1cc88d2a4ab": "1.0.1"
       },
-      "sha256": "91a31e27eaf9bd7457d65406507c11b7c885e49dd0ab2243dca483126f5f3ee0",
-      "version": "1.0.0"
+      "sha256": "b1bab1962d40a5d94e9159f7505383b109a49c7138778ee0d764f1cc88d2a4ab",
+      "version": "1.0.1"
     },
     "memory/people/_template.md": {
       "category": "memory",
       "history": {
+        "6c51dab17328e0e6d02eba8522713391832d5371febd66ed12f0d892ec050c83": "1.0.1",
         "a818466916c23b83266b0e29d38d71a7b5f022ee162eb04b20bbdc1fa84dd36e": "1.0.0"
       },
-      "sha256": "a818466916c23b83266b0e29d38d71a7b5f022ee162eb04b20bbdc1fa84dd36e",
-      "version": "1.0.0"
+      "sha256": "6c51dab17328e0e6d02eba8522713391832d5371febd66ed12f0d892ec050c83",
+      "version": "1.0.1"
     },
     "memory/scenes/work.md": {
       "category": "memory",
       "history": {
-        "0e3c105b1f0c55b63ee05273dcc630dfdb4181129bf9c347b8571d3ce2011f63": "1.0.0"
+        "0e3c105b1f0c55b63ee05273dcc630dfdb4181129bf9c347b8571d3ce2011f63": "1.0.0",
+        "2278953ce79d59675ac99011cd3c0f1b448eb3d2e5eaff7d372e11cb4fb091e8": "1.0.1"
       },
-      "sha256": "0e3c105b1f0c55b63ee05273dcc630dfdb4181129bf9c347b8571d3ce2011f63",
-      "version": "1.0.0"
+      "sha256": "2278953ce79d59675ac99011cd3c0f1b448eb3d2e5eaff7d372e11cb4fb091e8",
+      "version": "1.0.1"
     }
   },
-  "packVersion": "1.1.0",
+  "packVersion": "1.2.0",
   "schema": 1
 }

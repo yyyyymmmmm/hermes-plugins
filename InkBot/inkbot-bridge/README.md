@@ -13,19 +13,24 @@ Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为 InkBot-Bridge。插
 
 从上游 [hermes-hq-push 0.9.102](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-push) 分叉，保留 [MIT 许可证](LICENSE)。后续升级需同步维护 `plugin.yaml`、`dashboard/manifest.json` 与 `push.py` 中的版本号。使用 Hermes Python 环境在插件目录运行 `python -m unittest test_inkbot_bridge` 做离线检查。
 
-## 0.9.105
+## 0.9.106
 
-此版本附带 InkBot-Pack 1.1.0，为[OneDay 中文技能库](https://github.com/yyyyymmmmm/oneday-app/tree/e11e1061b20c61c6a620879a411c54cb1dbe8c1d/hermes-native-skills-cn) 的 InkBot 适配版，保留 [MIT 许可](inkbot_pack/LICENSE)。
+此版本附带 InkBot-Pack 1.2.0，为[OneDay 中文技能库](https://github.com/yyyyymmmmm/oneday-app/tree/e11e1061b20c61c6a620879a411c54cb1dbe8c1d/hermes-native-skills-cn) 的 InkBot 适配版，保留 [MIT 许可](inkbot_pack/LICENSE)。
 
-在目标 Hermes 档案安装并启用本目录后，重启对应网关和面板。客户端在「设置 → 工具与扩展 → 扩展与更新」检查当前档案。可分别选择调研、文件交付、购物比价和旅行规划。其余 24 项技能和 7 份模板只提供预览。打开三项可部署提示词的差异页时，会读取当前档案对应的文字。技能随 Bridge 一起更新，恢复操作撤销上一次部署，首次安装后的恢复会移除对应技能。用户改过或不受管理的文件不会被覆盖。写操作使用 POSIX 文件锁，适用于 macOS 与 Linux 网关。
+在目标 Hermes 档案安装并启用本目录后，重启对应网关和面板。客户端在「设置 → 工具与扩展 → 扩展与更新」检查当前档案。
 
-只读接口为 GET /api/plugins/inkbot-bridge/deployment?profile=default。预览可另加 preview 参数，值取清单 ID。该接口写入只接收清单内可选技能，安装后请在新会话确认工具的实际可用性。使用 python3 -B test_deployment.py 运行临时目录测试。
+## 选择、备份与恢复
 
-## 提示词部署与更新
+Bridge 0.9.106 随附 InkBot-Pack 1.2.0。查看清单不会写入档案。安装技能也不会自动授予外部服务、设备或账户权限。
 
-Bridge 0.9.105 随附 InkBot-Pack 1.1.0。打开差异页可查看当前内容、变更和合并结果。确认后由网关自动写入当前档案。只检查更新不会改动档案。
+- **技能**　28 项都可选择。推荐项为调研、交付、购物和旅行。其余项目有依赖说明。点技能名称查看新版和文件差异。已有个人改动的目录默认保留，明确选择覆盖后会备份并替换整个目录，包括额外文件。恢复会还原上次版本，首次安装后恢复会移除新增技能。
+- **模板**　逐项对照当前和目标全文。合并保留个人内容并维护规则区块。覆盖替换所选文件或字段。写入后重新读取并核对备份。遇到手动编辑或旧预览，请重新读取后再决定。
+- **位置**　工作风格写入档案的 `SOUL.md`。系统提示词只改 `config.yaml` 的 `agent.system_prompt`。身份、交付说明和工作区规则写入当前档案的 `workspace/`。请核对当前会话实际使用的工作目录。
+- **Hermes 原生记忆**　只有一个入口。选择新增、修改一条或恢复。五份参考模板只提供填写提示。保存的真实内容写入当前档案的 `memories/MEMORY.md`，新会话加载。不会写入 `USER.md` 或新建工作区记忆副本。修改、恢复需要明确确认。若其他会话已改动记忆，需重新读取。
+- **备份**　档案下的 `.inkbot-deployment` 和 `.inkbot-prompts` 含个人文件，后者可能包含完整配置和密钥。请限制读取权限，勿上传或分享。恢复技能或模板不会回退插件本身。
 
-- 工作风格写入 SOUL.md，保留原名称。系统提示词写入 config.yaml 的 agent.system_prompt。已有渠道或人格覆盖等不明确的配置会阻止写入。
-- 工作区规则写入 workspace/AGENTS.md，仅当 terminal.cwd 明确指向该档案的 workspace 且没有更高优先级的规则时可用。
-- 预览和提交使用 /api/plugins/inkbot-bridge/deployment/prompt。变更前重新核对版本和内容。档案下的 .inkbot-prompts 保存恢复记录，可能包含完整配置和密钥，请按个人配置保护，勿上传或分享。恢复前也会核对文件。
-- catalog.json 记录四个插件和 38 项内容的版本与摘要。技能和模板依赖 Bridge 分发。更新 Bridge 后须再次核对并确认所需变更。
+### 接口与验收
+
+清单和技能操作使用 `/api/plugins/inkbot-bridge/deployment`。读取时指定 `profile`，可用 `preview` 查看一项。提交时在请求体中传递选中项的 `ids` 和对应的 `tokens`，仅把明确批准替换的技能 ID 放入 `overwrite`。恢复使用 `restore`。
+
+模板操作使用 `/api/plugins/inkbot-bridge/deployment/prompt`。预览返回当前内容、可用操作和摘要。提交时携带本次预览的摘要，修改或恢复记忆还需要 `confirmMemory`。旧摘要被拒绝后重新读取，勿自动重试。发布前在 Bridge 目录运行 `python3 -B -m unittest test_deployment test_prompt_deploy`，并在插件集合根目录运行 `python3 -B build_catalog.py --check`。
