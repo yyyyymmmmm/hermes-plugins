@@ -2,9 +2,9 @@ name: inkbot-browser
 version: "3.13.2"
 manifest_version: 2
 kind: standalone
-description: "Watch a bot's browser live from InkBot and take it over. Bots keep all their browser tools; they can hand you their browser with browser_ask_user."
+description: "浏览器：让智能体开网页，你可以实时查看和接管。Browser: let your agent open web pages; watch live and take over."
 author: InkBot
-label: InkBot-Browser
+label: "浏览器 (Browser)"
 requires_hermes: ">=0.21.5"
 python_dependencies: []
 provides_tools:

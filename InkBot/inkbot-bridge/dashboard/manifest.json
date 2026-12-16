@@ -1,7 +1,7 @@
 {
   "name": "inkbot-bridge",
-  "label": "InkBot-Bridge",
-  "description": "InkBot 移动互联",
+  "label": "手机互联 (Mobile Link)",
+  "description": "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment.",
   "version": "0.9.106",
   "icon": "Smartphone",
   "tab": {

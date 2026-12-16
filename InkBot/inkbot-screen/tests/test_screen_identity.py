@@ -20,7 +20,9 @@ class ScreenIdentityTests(unittest.TestCase):
         info = plistlib.loads((ROOT / "macos/InkBotScreen/Resources/Info.plist").read_bytes())
         manifest = json.loads((ROOT / "dashboard/manifest.json").read_text())
         self.assertEqual(manifest["name"], "inkbot-screen")
-        self.assertEqual(manifest["label"], info["CFBundleDisplayName"])
+        # The plugin display name is plain words; the Mac helper app keeps its own name.
+        self.assertEqual(manifest["label"], "屏幕共享 (Screen Sharing)")
+        self.assertEqual(info["CFBundleDisplayName"], "InkBot-Screen")
         self.assertEqual(info["CFBundleIdentifier"], helper.BUNDLE_ID)
         self.assertEqual(info["CFBundleExecutable"], helper.EXECUTABLE)
         self.assertEqual(info["CFBundleShortVersionString"], manifest["version"])

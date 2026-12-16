@@ -2,8 +2,8 @@ name: inkbot-bridge
 version: "0.9.106"
 manifest_version: 2
 kind: standalone
-description: "InkBot 移动互联，提供任务与目标、会话状态、设备协作和可选的加密推送。"
-label: InkBot-Bridge
+description: "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment."
+label: "手机互联 (Mobile Link)"
 author: InkBot
 provides_tools:
   - device_contacts_search

@@ -1,7 +1,7 @@
 {
   "name": "inkbot-screen",
-  "label": "InkBot-Screen",
-  "description": "Bot Screen backend for a macOS gateway (the InkBot-Screen helper)",
+  "label": "屏幕共享 (Screen Sharing)",
+  "description": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手 (InkBot-Screen)。Screen Sharing: let your agent see your screen; the Mac helper (InkBot-Screen) needs its own permission.",
   "version": "1.0.0",
   "icon": "Monitor",
   "tab": {"hidden": true},

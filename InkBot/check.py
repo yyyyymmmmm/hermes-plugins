@@ -7,7 +7,12 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-NAMES = ["Bridge", "Browser", "Proactive", "Screen"]
+LABELS = {
+    "inkbot-bridge": "手机互联 (Mobile Link)",
+    "inkbot-browser": "浏览器 (Browser)",
+    "inkbot-proactive": "主动提醒 (Proactive)",
+    "inkbot-screen": "屏幕共享 (Screen Sharing)",
+}
 
 
 def main():
@@ -22,7 +27,7 @@ def main():
         def run(*args):
             return subprocess.run([cli,"plugins", *args], cwd=temp, env=env,
                                   text=True, capture_output=True, timeout=120)
-        ids = {"inkbot-" + n.lower(): "InkBot-" + n for n in NAMES}
+        ids = LABELS
         if {p.parent.name for p in ROOT.glob("*/plugin.yaml")} != set(ids):
             raise SystemExit("Unexpected plugin set")
         for slug in ids:

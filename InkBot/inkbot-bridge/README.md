@@ -1,6 +1,6 @@
-# InkBot-Bridge
+# 手机互联 (Mobile Link)
 
-Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为 InkBot-Bridge。插件提供共享任务与目标、会话状态、设备协作和可选推送。状态接口为 `/api/plugins/inkbot-bridge/status`，使用网关原有鉴权。插件不增加独立的仪表盘标签页。
+Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为「手机互联 (Mobile Link)」；InkBot 客户端按系统语言显示「手机互联」或 “Mobile Link”。插件提供推送、锁屏批准、设备数据、任务与目标和技能部署。状态接口为 `/api/plugins/inkbot-bridge/status`，使用网关原有鉴权。插件不增加独立的仪表盘标签页。
 
 ## 部署注意事项
 

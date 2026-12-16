@@ -315,19 +315,19 @@
   "packVersion": "1.2.0",
   "plugins": {
     "inkbot-bridge": {
-      "sha256": "477cda837a1134d5d068e495c0cf2d200673e1b7a200f22b4823673e9633d772",
+      "sha256": "6a37cbf0918f680859b4f345111d927059660b8497f33edb3498477e52fccf17",
       "version": "0.9.106"
     },
     "inkbot-browser": {
-      "sha256": "5d36a1c4a4b3e68bc881fed858033f91876aa7fb3db394024d4d782f9f67087d",
+      "sha256": "9e53f57341123081f7505f368a7c8f2c8da66fbd7b6ac081521cfb1aad5b0fb6",
       "version": "3.13.2"
     },
     "inkbot-proactive": {
-      "sha256": "26b8b433c1dfc505efd917de41588a06dceb8237ea0d092510409ea3e2bd8147",
+      "sha256": "d02a91727016d1c6fa6b2d53544f89cef19ed9ef69a7ac588e6e8a4170142706",
       "version": "0.8.0-beta.5"
     },
     "inkbot-screen": {
-      "sha256": "44586e095c8068b75ff5b5635444188e770e0388ff311d98ccd1bcc8871ca2db",
+      "sha256": "7f44eac5b18aa5dd7af85fda1863a6c138ec86ce4fa495606811fe98ab647f8b",
       "version": "1.0.0"
     }
   },
