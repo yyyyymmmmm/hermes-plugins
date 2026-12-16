@@ -39,7 +39,7 @@ from pathlib import Path
 LEVELS = ("always_allow", "auto_review", "needs_approval")
 ASKING = ("auto_review", "needs_approval")
 PREFIXES = ("mcp__", "mcp_")     # mcp__<server>__<tool> since v2026.7.7; mcp_<server>_<tool> before
-RULE = "hq-connector"
+RULE = "inkbot-connector"
 TITLES = {"auto_review": "Auto-review", "needs_approval": "Needs approval"}
 # auto_review with no marks from the connector: a tool whose name holds one of these words changes something. Kept
 # short on purpose, the verbs that write, send, spend or remove; a word in the middle of a name counts (batch_update,

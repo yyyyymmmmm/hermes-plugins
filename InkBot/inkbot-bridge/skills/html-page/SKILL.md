@@ -7,7 +7,7 @@ description: Make an HTML page to show the person in the InkBot app (a map, a re
 
 The person opens your page **on a phone**, most of the time: a sheet about 390 points wide, in their dark or light
 theme. They tap; nothing hovers. The app puts its theme into the page before your styles (`--foreground`,
-`--muted-foreground`, `--accent`, `--border`, `--card`, `--hq-radius`), gives the body 16-point sides, and shows
+`--muted-foreground`, `--accent`, `--border`, `--card`, `--inkbot-radius`), gives the body 16-point sides, and shows
 the page as it is. The page looks as good as you make it at that size, and a page made for a desktop window
 falls apart there: rows wrap at random, a checkbox ends up on another line than the one beside it, edges stop
 lining up.

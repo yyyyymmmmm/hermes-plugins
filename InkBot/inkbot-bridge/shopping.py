@@ -57,7 +57,7 @@ ORDER_TOOL = "order_card"
 TOOLS = (PRODUCTS_TOOL, ORDER_TOOL)
 SWITCH = "shopping.off"
 CARDS = "shopping-cards.on"
-TOOLSET = "hq_shopping"
+TOOLSET = "inkbot_shopping"
 
 MAX_PRODUCTS = 12
 MAX_IMAGES = 8

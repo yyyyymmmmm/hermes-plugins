@@ -175,8 +175,8 @@ class ReadClearsElsewhere(unittest.TestCase):
         self.assertEqual(sorted(d for d, _ in self.sender.sent), ["ipad-0001", "phone-0001"])
         payload = read.payload()
         self.assertEqual(payload["aps"], {"content-available": 1})
-        self.assertEqual(payload["dispatch"]["kind"], "read")
-        self.assertEqual(payload["dispatch"]["session"], "chat-a")
+        self.assertEqual(payload["inkbot"]["kind"], "read")
+        self.assertEqual(payload["inkbot"]["session"], "chat-a")
 
     def test_once_per_alert_not_per_heartbeat_or_device(self):
         self.alert()

@@ -82,7 +82,7 @@ def test_words_without_a_picture_do_not_count(mock):
 
 
 def test_a_picture_the_person_sent_is_not_held_for_media(tmp_path):
-    theirs = tmp_path / ".dispatch-attachments" / "abc" / "photo.jpg"
+    theirs = tmp_path / ".inkbot-attachments" / "abc" / "photo.jpg"
     theirs.parent.mkdir(parents=True)
     theirs.write_bytes(b"x")
     show_first.check("vision_analyze", {"image_url": str(theirs)}, "s")

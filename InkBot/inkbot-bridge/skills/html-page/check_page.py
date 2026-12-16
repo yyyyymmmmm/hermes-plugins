@@ -4,7 +4,7 @@
     python3 check_page.py <page.html> [--shots DIR] [--offline] [--json]
 
 The page is drawn in a headless Chrome at a phone's width in dark and in light, at a small phone's width and at an
-iPad's, with the app's theme (`--foreground`, `--muted-foreground`, `--accent`, `--border`, `--card`, `--hq-radius`)
+iPad's, with the app's theme (`--foreground`, `--muted-foreground`, `--accent`, `--border`, `--card`, `--inkbot-radius`)
 and the app's default styles set first, as the app sets them. Then it is measured:
 
   PROBLEM  must be fixed: the page runs off the side, a checkbox sits on another line than its words, words are hard
@@ -60,10 +60,10 @@ DEFAULTS = (":where(html,body){margin:0;padding:0;background:transparent}:where(
 def prelude(scheme):
     t = THEMES[scheme]
     root = ";".join(f"{k}:{v}" for k, v in t.items() if k.startswith("--"))
-    style = (f":root{{{root};--hq-radius:16px;color-scheme:{scheme};color:var(--foreground);accent-color:var(--accent);"
+    style = (f":root{{{root};--inkbot-radius:16px;color-scheme:{scheme};color:var(--foreground);accent-color:var(--accent);"
              f"font-family:-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}}" + DEFAULTS +
              f":where(html){{background:{t['ground']}}}")
-    return (f'<meta name="viewport" content="width=device-width,initial-scale=1"><style id="hq-check-prelude">{style}</style>'
+    return (f'<meta name="viewport" content="width=device-width,initial-scale=1"><style id="inkbot-check-prelude">{style}</style>'
             '<script>window.__hqErrors=[];addEventListener("error",function(e){if(e.message)__hqErrors.push(e.message'
             '+(e.lineno?" (line "+e.lineno+")":""))});</script>')
 
@@ -199,7 +199,7 @@ function run(){
     var r=e.getBoundingClientRect(); if(r.width<vw*0.6||r.height<120||r.left<=1&&r.right>=vw-1) return;
     var rad=0; for(var a=e;a&&a!==document.body;a=a.parentElement){ var s=getComputedStyle(a); rad=Math.max(rad,parseFloat(s.borderTopLeftRadius)||0);
       if(rad||a.getBoundingClientRect().width>r.width+4) break; }
-    if(!rad) add("square","W",name(e)+" has square corners inside the page's margins: round it (border-radius:var(--hq-radius); overflow:hidden), or run it edge to edge"); });
+    if(!rad) add("square","W",name(e)+" has square corners inside the page's margins: round it (border-radius:var(--inkbot-radius); overflow:hidden), or run it edge to edge"); });
 
   return {vw:vw, height:Math.max(d.scrollHeight,document.body?document.body.scrollHeight:0), found:out};
 }
@@ -319,12 +319,12 @@ def draw(path, chrome, view, shots, offline, sandbox):
     import time
     name, width, height, scheme, picture = view
     html = open(path, encoding="utf-8", errors="replace").read()
-    copy = os.path.join(os.path.dirname(os.path.abspath(path)), f".hq-page-check-{os.getpid()}-{name}.html")
+    copy = os.path.join(os.path.dirname(os.path.abspath(path)), f".inkbot-page-check-{os.getpid()}-{name}.html")
     with open(copy, "w", encoding="utf-8") as f:
         f.write(dressed(html, scheme))
     browser, tmp = None, ""
     try:
-        tmp = tempfile.mkdtemp(prefix="hq-page-check-")
+        tmp = tempfile.mkdtemp(prefix="inkbot-page-check-")
         browser = Browser(chrome, f"{tmp}/p", sandbox, offline)
         try:
             page = next(t for t in browser.call("Target.getTargets")["targetInfos"] if t["type"] == "page")
@@ -392,7 +392,7 @@ def main():
     os.makedirs(shots, exist_ok=True)
     chromes = find_chromes()
     if not chromes:
-        print("NOT DRAWN: no Chrome or Chromium here. Install one (`npx playwright install chromium`) or set HQ_TILE_CHROME; "
+        print("NOT DRAWN: no Chrome or Chromium here. Install one (`npx playwright install chromium`) or set INKBOT_TILE_CHROME; "
               "until then, say the page wasn't checked.")
         return 2
     sandbox = not (hasattr(os, "geteuid") and os.geteuid() == 0)

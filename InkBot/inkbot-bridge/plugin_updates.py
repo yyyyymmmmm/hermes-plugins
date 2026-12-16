@@ -233,7 +233,7 @@ def start(profile: str, name: str, approved: Approved | None = None, runner=run)
         with _lock:
             _jobs[key].update(done)
 
-    threading.Thread(target=work, name="hq-plugin-update", daemon=True).start()
+    threading.Thread(target=work, name="inkbot-plugin-update", daemon=True).start()
     return {"job": key}
 
 

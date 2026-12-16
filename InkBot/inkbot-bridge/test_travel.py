@@ -244,7 +244,7 @@ def test_only_the_apps_own_first_line_is_an_answer():
 def test_the_tools_show_only_once_an_app_draws_the_cards(tmp_path):
     tools = registered(tmp_path)
     assert set(tools) == {"show_flights", "show_hotels"}
-    assert all(t["toolset"] == "hq_travel" for t in tools.values())
+    assert all(t["toolset"] == "inkbot_travel" for t in tools.values())
     assert [t["check_fn"]() for t in tools.values()] == [False, False]
     travel.note_cards(tmp_path)
     assert [t["check_fn"]() for t in tools.values()] == [True, True]

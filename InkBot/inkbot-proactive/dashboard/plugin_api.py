@@ -1,4 +1,4 @@
-"""FastAPI routes for inkbot-proactive (Beta 0.6.0).
+"""FastAPI routes for inkbot-proactive (0.1.0).
 
 Mounted by the Hermes web server at ``/api/plugins/inkbot-proactive/``.
 Resolves the active profile's data directory per request (supporting multi-profile
@@ -555,7 +555,7 @@ def _start_check(st, force_brief: bool = False) -> tuple:
 def trigger_sweep(body: Optional[SweepRunBody] = None) -> Dict[str, Any]:
     st = _store()
     if not st.is_enabled():
-        raise HTTPException(status_code=400, detail="Turn Proactivity (Beta) on before running a check.")
+        raise HTTPException(status_code=400, detail="Turn Proactive Reminders on before running a check.")
     force_brief = bool(body.force_brief) if body is not None else False
     started, check = _start_check(st, force_brief)
     return {"ok": True, "started": started, "check": check}
@@ -644,7 +644,7 @@ def unhide_deck_task(card_id: str) -> Dict[str, Any]:
 def _trigger_checkin_now(slot: str = "manual") -> Dict[str, Any]:
     st = _store()
     if not st.is_enabled():
-        raise HTTPException(status_code=400, detail="Turn Proactivity (Beta) on before running a check-in.")
+        raise HTTPException(status_code=400, detail="Turn Proactive Reminders on before running a check-in.")
     pol = _policy()
     now = pol.utc_now()
     clean_slot = slot if slot in ("morning", "midday", "manual") else "manual"

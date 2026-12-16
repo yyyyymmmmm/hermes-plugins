@@ -1,11 +1,19 @@
 name: inkbot-browser
-version: "3.13.2"
+version: "0.1.0"
 manifest_version: 2
 kind: standalone
-description: "Watch a bot's browser live from InkBot and take it over. Bots keep all their browser tools; they can hand you their browser with browser_ask_user."
-author: InkBot
 label: InkBot-Browser
-requires_hermes: ">=0.21.5"
+display_name:
+  zh: "浏览器"
+  en: "Browser"
+description: "在 InkBot 中实时查看并接管智能体的浏览器；智能体可用 browser_ask_user 把浏览器交给你。 / Watch a bot's browser live from InkBot and take it over; bots can hand you their browser with browser_ask_user."
+description_zh: "在 InkBot 中实时查看并接管智能体的浏览器；智能体可用 browser_ask_user 把浏览器交给你。"
+description_en: "Watch a bot's browser live from InkBot and take it over; bots can hand you their browser with browser_ask_user."
+requires_hermes: ">=0.22"
+dependencies:
+  required: []
+  optional: []
+author: InkBot
 python_dependencies: []
 provides_tools:
   - browser_ask_user

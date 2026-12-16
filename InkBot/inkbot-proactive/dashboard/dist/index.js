@@ -57,7 +57,7 @@
   function tabList() {
     return inHQ() ? ALL_TABS.filter(function (entry) { return entry[0] !== "settings"; }) : ALL_TABS;
   }
-  const HQ_SETTINGS_LINE = "Change settings in Settings › Proactivity (Beta).";
+  const INKBOT_SETTINGS_LINE = "Change settings in Settings › Proactive Reminders.";
 
   // [proactivity-080] The one sentence that says what it is, and the one that says what it reads.
   // [proactivity-080] Word for word the app's ProactivityBeta.featureSentence and .disclosure (’ included).
@@ -1669,13 +1669,13 @@
     return h(
       CardBox,
       null,
-      h(Empty, { title: "Proactivity is off for this bot.", sub: HQ_SETTINGS_LINE })
+      h(Empty, { title: "Proactivity is off for this bot.", sub: INKBOT_SETTINGS_LINE })
     );
   }
 
   // [proactivity-080] The one line under every tab inside InkBot.
   function HQSettingsLine() {
-    return h("p", { className: "inkbot-pro-foot is-center" }, HQ_SETTINGS_LINE);
+    return h("p", { className: "inkbot-pro-foot is-center" }, INKBOT_SETTINGS_LINE);
   }
 
   // ---- Today --------------------------------------------------------------------------------
@@ -1952,7 +1952,7 @@
               : keepsTrackOnly(cfg)
                 ? "Speak Up is off."
                 : inHQ()
-                  ? HQ_SETTINGS_LINE
+                  ? INKBOT_SETTINGS_LINE
                   : "Turn one on in Settings.",
       },
       {
@@ -3972,7 +3972,7 @@
         )
       ),
 
-      h("p", { className: "inkbot-pro-foot is-center" }, "For this bot only · Proactivity (Beta) " + (st.version || ""))
+      h("p", { className: "inkbot-pro-foot is-center" }, "For this bot only · Proactive Reminders " + (st.version || ""))
     );
   }
 

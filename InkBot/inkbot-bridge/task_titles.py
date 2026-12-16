@@ -111,7 +111,7 @@ def schedule(store):
             if again:
                 schedule(store)
     try:
-        threading.Thread(target=run, name="hq-task-title", daemon=True).start()
+        threading.Thread(target=run, name="inkbot-task-title", daemon=True).start()
     except Exception:
         with _LOCK:
             _RUNNING.discard(key)

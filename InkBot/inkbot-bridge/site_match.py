@@ -24,7 +24,7 @@ from __future__ import annotations
 import ipaddress
 from urllib.parse import urlsplit
 
-MARK = "_hq_site_match"
+MARK = "_inkbot_site_match"
 PREFIX = "op:"
 
 # Second-level labels that sit under a two-letter country code as a public suffix (``co.uk``, ``com.au``, ...).

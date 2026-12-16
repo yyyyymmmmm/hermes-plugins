@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional
 
-BETA_VERSION = "0.8.0-beta.5"   # keep in step with plugin.yaml and dashboard/manifest.json (test_one_version_everywhere)
+BETA_VERSION = "0.1.0"   # keep in step with plugin.yaml and dashboard/manifest.json (test_one_version_everywhere)
 BETA_LABEL = "Beta"
 
 AUTONOMY_MODES = ("observe", "prep", "full")
@@ -266,7 +266,7 @@ def evaluate_offer_gate(
         now_local = now_utc.astimezone()
 
     if not settings.get("enabled", False):
-        return GateDecision(False, 0, "Proactivity (Beta) is turned off.")
+        return GateDecision(False, 0, "Proactive Reminders is turned off.")
 
     disabled_cats = set(settings.get("disabled_categories") or [])
     if category in disabled_cats:

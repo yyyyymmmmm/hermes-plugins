@@ -860,13 +860,13 @@ def register_tools(ctx, store_for: Callable[[], Store], wake: Callable[[str, str
         name = next((p["name"] for p in store.phones() if p["device_id"] == request["device_id"]), "")
         return _reply(outcome(request, name))
 
-    ctx.register_tool(name="device_contacts_search", toolset="hq_device", schema=CONTACTS_SCHEMA,
+    ctx.register_tool(name="device_contacts_search", toolset="inkbot_device", schema=CONTACTS_SCHEMA,
                       handler=contacts_search, check_fn=lambda: sharing("contacts"), is_async=True, emoji="👤",
                       description=CONTACTS_SCHEMA["description"])
     for name, (kind, schema, emoji) in TOOLS.items():
-        ctx.register_tool(name=name, toolset="hq_device", schema=schema, handler=handler_for(name),
+        ctx.register_tool(name=name, toolset="inkbot_device", schema=schema, handler=handler_for(name),
                           check_fn=lambda kind=kind: sharing(kind), is_async=True, emoji=emoji,
                           description=schema["description"])
-    ctx.register_tool(name="device_request_result", toolset="hq_device", schema=RESULT_SCHEMA,
+    ctx.register_tool(name="device_request_result", toolset="inkbot_device", schema=RESULT_SCHEMA,
                       handler=request_result, check_fn=any_phone, is_async=True, emoji="📱",
                       description=RESULT_SCHEMA["description"])

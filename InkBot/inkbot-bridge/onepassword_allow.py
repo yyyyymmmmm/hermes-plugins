@@ -42,12 +42,12 @@ STATE = "onepassword-allow.json"
 TOKEN_ENV = "OP_SERVICE_ACCOUNT_TOKEN"
 # What the app answers the unlock card with once the key is saved. Never a real master password: 1Password's are typed
 # by a person, and this has a control character no keyboard field sends.
-ALLOWED = "\x1dhermes-hq:allowed-in-1password"
+ALLOWED = "\x1dinkbot:allowed-in-1password"
 # What the app answers the unlock card with when the person is on their phone, away from this computer, and will give
 # the login from 1Password there (owner, 2026-11-16: "it needs to open up in the 1Password app on my phone because
 # that's where I am"). 1Password's own Allow only ever shows on the computer; the phone's 1Password fills the app's
 # login sheet. So the unlock is refused with words that send the bot to ask for that login (``ON_PHONE``).
-PHONE = "\x1dhermes-hq:fill-on-phone"
+PHONE = "\x1dinkbot:fill-on-phone"
 ON_PHONE = ("Not unlocked: the person is on their phone, away from this computer. Ask for this login instead: call "
             "browser_vault action=save_login with origin set to the sign-in page's URL. They will fill it from "
             "1Password on their phone, and it is saved for that site.")
@@ -502,7 +502,7 @@ def start(data_dir: Path, account: str = "", lister=open_vaults, account_lister=
                 job.update(state="failed", detail="1Password couldn’t be asked on this computer.", code="failed")
 
     first = _public(job)
-    threading.Thread(target=work, name="hq-onepassword-allow", daemon=True).start()
+    threading.Thread(target=work, name="inkbot-onepassword-allow", daemon=True).start()
     return first
 
 
@@ -556,7 +556,7 @@ def finish(key: str, vault_ids: list[str], create: bool = False, vault_maker=mak
                             job["at"] = time.time()
 
                     from concurrent.futures import ThreadPoolExecutor
-                    with ThreadPoolExecutor(max_workers=MOVERS, thread_name_prefix="hq-onepassword-move") as pool:
+                    with ThreadPoolExecutor(max_workers=MOVERS, thread_name_prefix="inkbot-onepassword-move") as pool:
                         list(pool.map(move, logins))
                     with _lock:
                         job.update(state="making", at=time.time())
@@ -585,7 +585,7 @@ def finish(key: str, vault_ids: list[str], create: bool = False, vault_maker=mak
                 job.update(state="failed", detail="The key couldn’t be saved on this computer.", code="failed")
 
     first = _public(job)
-    threading.Thread(target=work, name="hq-onepassword-key", daemon=True).start()
+    threading.Thread(target=work, name="inkbot-onepassword-key", daemon=True).start()
     return first
 
 
@@ -678,7 +678,7 @@ def move_start(data_dir: Path, password: str, origin: str, signer=sign_in, finde
                 entry.update(state="failed", detail="1Password couldn’t be searched on this computer.", code="failed")
 
     first = _public(entry)
-    threading.Thread(target=work, name="hq-onepassword-find", daemon=True).start()
+    threading.Thread(target=work, name="inkbot-onepassword-find", daemon=True).start()
     return first
 
 
@@ -714,7 +714,7 @@ def move_finish(key: str, item: str, destination=key_vault, mover=move_login) ->
                 entry.update(state="failed", detail="The login couldn’t be moved.", code="failed")
 
     first = _public(entry)
-    threading.Thread(target=work, name="hq-onepassword-move-one", daemon=True).start()
+    threading.Thread(target=work, name="inkbot-onepassword-move-one", daemon=True).start()
     return first
 
 

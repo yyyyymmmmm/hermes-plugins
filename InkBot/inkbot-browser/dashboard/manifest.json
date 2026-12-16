@@ -1,9 +1,21 @@
 {
   "name": "inkbot-browser",
   "label": "InkBot-Browser",
-  "description": "Watch and take over a bot's browser from InkBot",
-  "version": "3.13.2",
+  "description": "在 InkBot 中实时查看并接管智能体的浏览器；智能体可用 browser_ask_user 把浏览器交给你。 / Watch a bot's browser live from InkBot and take it over; bots can hand you their browser with browser_ask_user.",
+  "version": "0.1.0",
   "icon": "Globe",
-  "tab": {"hidden": true},
-  "api": "plugin_api.py"
+  "tab": {
+    "hidden": true
+  },
+  "api": "plugin_api.py",
+  "display_name": {
+    "zh": "浏览器",
+    "en": "Browser"
+  },
+  "description_zh": "在 InkBot 中实时查看并接管智能体的浏览器；智能体可用 browser_ask_user 把浏览器交给你。",
+  "description_en": "Watch a bot's browser live from InkBot and take it over; bots can hand you their browser with browser_ask_user.",
+  "dependencies": {
+    "required": [],
+    "optional": []
+  }
 }

@@ -11,7 +11,7 @@ profiles editing at once can't lose each other's change. Each task carries its o
 change); the app's ``PATCH`` checks it and gets a 409 with the current task on a stale write. The list also has
 its own revision counter (``meta`` table) for ``GET /tasks?since=``'s quick "nothing changed" answer.
 
-``register_tools`` (bottom) gives every bot four tools (toolset ``hq_tasks``): ``tasks_list``, ``tasks_add``,
+``register_tools`` (bottom) gives every bot four tools (toolset ``inkbot_tasks``): ``tasks_list``, ``tasks_add``,
 ``tasks_update`` and ``tasks_next_prep`` (for its own Task prep job only). The permission rules in docs/tasks.md
 are enforced here, in code, not only in the tools' descriptions: a bot may only mark a task done when it owns it
 alone (``who == "bot"``), and may not change a ``who == "me"`` task at all except to add a short log line.
@@ -3307,13 +3307,13 @@ def register_tools(ctx, store_for: Callable[[], Store], profile: Callable[[], st
         except Exception:
             return True
 
-    ctx.register_tool(name="tasks_list", toolset="hq_tasks", check_fn=on, schema=LIST_SCHEMA, handler=handle_list,
+    ctx.register_tool(name="tasks_list", toolset="inkbot_tasks", check_fn=on, schema=LIST_SCHEMA, handler=handle_list,
                       description=LIST_SCHEMA["description"], emoji="🗒️")
-    ctx.register_tool(name="tasks_add", toolset="hq_tasks", check_fn=on, schema=ADD_SCHEMA, handler=handle_add,
+    ctx.register_tool(name="tasks_add", toolset="inkbot_tasks", check_fn=on, schema=ADD_SCHEMA, handler=handle_add,
                       description=ADD_SCHEMA["description"], emoji="➕")
-    ctx.register_tool(name="tasks_update", toolset="hq_tasks", check_fn=on, schema=UPDATE_SCHEMA, handler=handle_update,
+    ctx.register_tool(name="tasks_update", toolset="inkbot_tasks", check_fn=on, schema=UPDATE_SCHEMA, handler=handle_update,
                       description=UPDATE_SCHEMA["description"], emoji="✅")
-    ctx.register_tool(name="tasks_offer", toolset="hq_tasks", check_fn=on, schema=OFFER_SCHEMA, handler=handle_offer,
+    ctx.register_tool(name="tasks_offer", toolset="inkbot_tasks", check_fn=on, schema=OFFER_SCHEMA, handler=handle_offer,
                       description=OFFER_SCHEMA["description"], emoji="🗂️")
-    ctx.register_tool(name="tasks_next_prep", toolset="hq_tasks", check_fn=on, schema=NEXT_PREP_SCHEMA,
+    ctx.register_tool(name="tasks_next_prep", toolset="inkbot_tasks", check_fn=on, schema=NEXT_PREP_SCHEMA,
                       handler=handle_next_prep, description=NEXT_PREP_SCHEMA["description"], emoji="🧪")

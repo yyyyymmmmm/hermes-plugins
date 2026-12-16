@@ -15,8 +15,8 @@ from pathlib import Path
 
 MARKS_NAME = 'session-pr-marks.json'
 LINKS_NAME = 'session-pr-links.json'
-MARKER = 'hq-public-published'      # the file a publisher keeps in the git folder: main's last public commit
-RECEIPTS = 'hq-public-receipts.jsonl'   # beside it: which public pull request carried each private commit (0.9.76)
+MARKER = 'inkbot-public-published'      # the file a publisher keeps in the git folder: main's last public commit
+RECEIPTS = 'inkbot-public-receipts.jsonl'   # beside it: which public pull request carried each private commit (0.9.76)
 MAX_MARKS = 5000
 MAX_LINKS = 64
 _GITHUB = re.compile(r'(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)'

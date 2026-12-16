@@ -101,7 +101,7 @@ class Ctx:
         self.tools = {}
 
     def register_tool(self, name, toolset, schema, handler, check_fn=None, is_async=False, emoji="", description=""):
-        assert toolset == "hq_device" and is_async and schema["name"] == name
+        assert toolset == "inkbot_device" and is_async and schema["name"] == name
         self.tools[name] = (handler, check_fn)
 
 
@@ -174,7 +174,7 @@ def test_wake_goes_only_to_the_phone_asked(tmp_path):
     assert dispatcher.deliver(push.Push(kind="device", request="r1", profile="finance", settled=True, to=PHONE)) == 1
     assert sent[0][0] == PHONE
     assert sent[0][1] == {"aps": {"content-available": 1},
-                          "dispatch": {"kind": "device", "request": "r1", "profile": "finance", "settled": True}}
+                          "inkbot": {"kind": "device", "request": "r1", "profile": "finance", "settled": True}}
 
 
 def test_status_says_device_access(tmp_path):

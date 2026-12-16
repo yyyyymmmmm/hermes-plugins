@@ -80,7 +80,7 @@ class Routing(unittest.TestCase):
     def test_payload_opens_the_chat_like_an_approval(self):
         item = push.input_push(request(site="online.adp.com"), "default", "Hermes")
         payload = item.payload()
-        aps, dispatch = payload["aps"], payload["dispatch"]
+        aps, dispatch = payload["aps"], payload["inkbot"]
         self.assertEqual(dispatch, {"kind": "input", "session": SESSION, "request": REQUEST,
                                     "sessionKey": "agent:default:desktop:x", "profile": "default"})
         self.assertEqual(aps["thread-id"], SESSION)
@@ -112,7 +112,7 @@ class Settling(unittest.TestCase):
         item = push.input_push(request(site="online.adp.com"), "default", "Hermes")
         push.remember_input(sent, item)
         settle = push.settled_input({**request(), "outcome": "skipped"}, sent)
-        self.assertEqual(settle.payload(), {"aps": {"content-available": 1}, "dispatch": {
+        self.assertEqual(settle.payload(), {"aps": {"content-available": 1}, "inkbot": {
             "kind": "input", "session": SESSION, "request": REQUEST, "sessionKey": "agent:default:desktop:x",
             "profile": "default", "settled": True}})
         self.assertEqual(settle.collapse_id, item.collapse_id)
@@ -168,7 +168,7 @@ class Delivery(unittest.TestCase):
         self.assertEqual(outer["aps"]["alert"], push.SEALED_ALERT)
         inner = push.unseal(outer, key)
         self.assertEqual(inner["aps"]["alert"]["body"], "Wants you to save a login for online.adp.com")
-        self.assertEqual(inner["dispatch"]["kind"], "input")
+        self.assertEqual(inner["inkbot"]["kind"], "input")
 
 
 class PluginHooks(unittest.TestCase):

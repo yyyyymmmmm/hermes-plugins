@@ -70,7 +70,7 @@ OUTSIDE_LABELS = {
 # Sealed alerts: what shows if the phone can't open one, and the associated data both sides bind the box to.
 SEALED_ALERT = {"title": "InkBot", "body": "New notification"}
 # Unchanged by the rename: the phone opens boxes bound to it (DispatchSeal.aad).
-SEAL_AAD = b"dispatch-push seal v1"
+SEAL_AAD = b"inkbot-bridge seal v1"
 SEALS = importlib.util.find_spec("cryptography") is not None
 def env(name: str) -> str | None:
     """Use InkBot settings only. Other apps must not share relay credentials."""
@@ -581,13 +581,13 @@ class Push:
     queued: float = 0.0  # when the Dispatcher took it (its clock): a reply alert too late to matter isn't retried
 
     def payload(self, previews: bool = True, account: str = "") -> dict:
-        dispatch = {k: v for k, v in {
+        inkbot = {k: v for k, v in {
             "kind": self.kind, "session": self.session, "request": self.request,
             "sessionKey": self.session_key, "token": self.token, "profile": self.profile, "account": account,
         }.items() if v}
         if self.settled:
             # Background update: the app removes the delivered approval alert.
-            return {"aps": {"content-available": 1}, "dispatch": {**dispatch, "settled": True}}
+            return {"aps": {"content-available": 1}, "inkbot": {**inkbot, "settled": True}}
         sender = self.sender or alert_copy.readable_profile(self.profile)
         if self.outside:
             sender = f"{sender} · {OUTSIDE_LABELS.get(self.outside, alert_copy.readable_profile(self.outside))}"
@@ -604,7 +604,7 @@ class Push:
         if (self.kind == "approval" and previews and self.token
                 and alert_copy.approvable(alert_copy.command_summary(self.text))):
             aps["category"] = APPROVAL_CATEGORY
-        return {"aps": aps, "dispatch": dispatch}
+        return {"aps": aps, "inkbot": inkbot}
 
     @property
     def collapse_id(self) -> str:
@@ -617,7 +617,7 @@ class Push:
         if not device.seal:
             return payload, self.collapse_id
         key = seal_key(device.seal)
-        collapse = hmac.new(hashlib.sha256(b"dispatch-push collapse\n" + key).digest(), self.collapse_id.encode(),
+        collapse = hmac.new(hashlib.sha256(b"inkbot-bridge collapse\n" + key).digest(), self.collapse_id.encode(),
                             hashlib.sha256).hexdigest()[:32]
         return sealed(payload, key), collapse
 
@@ -918,7 +918,7 @@ class DirectAPNs:
         return DeliveryError(code, f"APNs {code} {reason or (stderr or '').strip()[:120]}".strip(), transient)
 
 
-PLUGIN_VERSION = "0.9.106"   # keep in step with plugin.yaml (test_tasks.py: test_the_reported_version_is_the_manifests)
+PLUGIN_VERSION = "0.1.0"   # keep in step with plugin.yaml (test_tasks.py: test_the_reported_version_is_the_manifests)
 
 
 class Relay:

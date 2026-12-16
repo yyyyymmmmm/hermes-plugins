@@ -27,7 +27,7 @@ from fastapi import APIRouter, Body, HTTPException, Request, WebSocket, WebSocke
 
 log = logging.getLogger("inkbot-browser")
 _ROOT = Path(__file__).parents[1]
-VERSION = "3.13.2"
+VERSION = "0.1.0"
 RETAIN_ENDED = 120.0
 MAX_VIEWERS = 8
 VIEWER_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -345,7 +345,7 @@ def _listing(owner="", sessions=()):
         if sessions and not set(sessions) & set(record.get("session_ids") or [record.get("session_id")]):
             continue
         rows.append(_describe(record))
-    return {"schema": "dispatch-browser.list.v3", "protocol": stream.PROTOCOL, "browsers": rows[:24]}
+    return {"schema": "inkbot-browser.list.v3", "protocol": stream.PROTOCOL, "browsers": rows[:24]}
 
 
 # The activity sockets' listing. Each connected socket scanned the spool (every browser record, claim and ask file)
@@ -420,7 +420,7 @@ def _note_host(request: Request) -> None:
 def health(request: Request):
     _note_host(request)
     missing, drift = _missing(), _drift()
-    return {"ok": True, "schema": "dispatch-browser.health.v3", "version": VERSION, "protocol": stream.PROTOCOL,
+    return {"ok": True, "schema": "inkbot-browser.health.v3", "version": VERSION, "protocol": stream.PROTOCOL,
             "installed": not missing and not drift, "missing": missing, "drift": drift,
             "hosted": fleet.hosted(fleet.hermes_root()),
             "features": {"watch": True, "control": True, "ask": True, "dialogs": True, "own_chrome": _own_chrome(),
@@ -444,7 +444,7 @@ def bots():  # sync: FastAPI runs it on a worker thread
         rows = list(_supervisor.statuses.values())
     else:
         rows = fleet.statuses(fleet.hermes_root())
-    return {"schema": "dispatch-browser.bots.v1", "own_chrome": _own_chrome(), "on_demand": fleet.on_demand(), "bots": rows}
+    return {"schema": "inkbot-browser.bots.v1", "own_chrome": _own_chrome(), "on_demand": fleet.on_demand(), "bots": rows}
 
 
 def _bot_home(profile: str):

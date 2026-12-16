@@ -1,11 +1,21 @@
 {
   "name": "inkbot-bridge",
   "label": "InkBot-Bridge",
-  "description": "InkBot 移动互联",
-  "version": "0.9.106",
+  "description": "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。 / InkBot Phone Link: tasks and goals, session state, device collaboration and optional encrypted push.",
+  "version": "0.1.0",
   "icon": "Smartphone",
   "tab": {
     "hidden": true
   },
-  "api": "plugin_api.py"
+  "api": "plugin_api.py",
+  "display_name": {
+    "zh": "手机互联",
+    "en": "Phone Link"
+  },
+  "description_zh": "InkBot 手机互联：任务与目标、会话状态、设备协作和可选的加密推送。",
+  "description_en": "InkBot Phone Link: tasks and goals, session state, device collaboration and optional encrypted push.",
+  "dependencies": {
+    "required": [],
+    "optional": []
+  }
 }

@@ -88,7 +88,7 @@ class HelperAlertChat(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             item = push.approval_push(hook, waiting, Path(tmp), "default", "Iris")
         payload = item.payload(True)
-        self.assertEqual(payload["dispatch"]["session"], CHAT)
+        self.assertEqual(payload["inkbot"]["session"], CHAT)
         self.assertEqual(payload["aps"]["thread-id"], CHAT)
 
 

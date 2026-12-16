@@ -1,13 +1,21 @@
 name: inkbot-proactive
-version: "0.8.0-beta.5"
+version: "0.1.0"
 manifest_version: 2
 kind: standalone
-label: "InkBot-Proactive"
-description: "Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you. Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses."
+label: InkBot-Proactive
+display_name:
+  zh: "主动提醒"
+  en: "Proactive Reminders"
+description: "主动提醒：留意你未回复、临近截止和行程等未完事项，只读检查并在聊天中提醒；默认关闭，按来源逐项开启。 / Proactive Reminders: keeps an eye on open loops such as replies you owe, deadlines and trips, checks read-only and tells you in chat; off by default, opt in per source."
+description_zh: "主动提醒：留意你未回复、临近截止和行程等未完事项，只读检查并在聊天中提醒；默认关闭，按来源逐项开启。"
+description_en: "Proactive Reminders: keeps an eye on open loops such as replies you owe, deadlines and trips, checks read-only and tells you in chat; off by default, opt in per source."
+requires_hermes: ">=0.22"
+dependencies:
+  required: []
+  optional: ["inkbot-bridge"]
 author: InkBot
 license: MIT
-requires_hermes: ">=0.22"
-tags: [beta, proactivity, open-loops, check-ins, dashboard]
+tags: [proactivity, open-loops, check-ins, dashboard]
 provides_tools:
   - proactive_task_deck
   - proactive_loop_resolve
@@ -23,7 +31,7 @@ config_schema:
   enabled:
     type: bool
     default: false
-    label: "Turn on Proactivity (Beta)"
+    label: "Turn on Proactive Reminders"
     description: "Off by default. While it is off nothing is added to chats, the bot has no Proactivity tools, and no checks run."
   autonomy_mode:
     type: str

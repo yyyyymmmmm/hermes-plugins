@@ -39,7 +39,7 @@ by a silent push) and answers.
 short_titles.py (0.9.28) keeps the names Hermes gives new chats short enough for one line of an iPhone screen.
 cron_media.py (0.9.42) keeps a scheduled job's pictures when the bot it reports to summarizes it in a Bot Chat.
 tasks.py (0.9.32) is a shared to-do list between the owner and their bots: tools tasks_list, tasks_add, tasks_update
-and tasks_next_prep (toolset hq_tasks), a tiny pre_llm_call note of the open tasks a bot shares with the owner, a
+and tasks_next_prep (toolset inkbot_tasks), a tiny pre_llm_call note of the open tasks a bot shares with the owner, a
 push (kind "task") when a bot sets a task ready or needs_you, and the "Task prep" scheduled job a bot with open
 prep tasks gets (and loses once it has none). Never touches Hermes's Kanban. 0.9.33: the note carries the date and
 asks a bot to take its part of what the user needs to do (who "together", its step started now with start_now), and
@@ -49,9 +49,9 @@ skills/task-page (inkbot-bridge:task-page). 0.9.39: the Tasks page's Ideas tab (
 on, one bot's daily "Task ideas" job reads their recent chats and suggests a few tasks; pre_tool_call keeps that run
 to reading only, and nothing becomes a task until the user adds it. 0.9.66: bots on a goal (goals.py): a goal's lead
 and helpers, the plan and the weekly check-in as offer cards, tools goals_list, goals_offer, goals_update and
-goals_next_review (toolset hq_goals), a note naming the person's goals, one "Goal check-in" job per lead bot (kept to
+goals_next_review (toolset inkbot_goals), a note naming the person's goals, one "Goal check-in" job per lead bot (kept to
 research and drafts by pre_tool_call), and the Goal Page (GET /goals/{id}/page; skills/goal-page).
-0.9.86: travel.py shows flights and hotels as cards (show_flights, show_hotels; toolset hq_travel), and
+0.9.86: travel.py shows flights and hotels as cards (show_flights, show_hotels; toolset inkbot_travel), and
 tool_permissions.py makes a connector tool's level from the app's Connectors real: pre_tool_call asks the person
 through Hermes's own approval before a tool set to ask runs (last, so every refusal above stands).
 0.9.87: show_cards.py tells a bot in an app chat to show the flights, hotels and products it finds with those card

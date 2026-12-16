@@ -534,7 +534,7 @@ class FakeCtx:
         self.tools, self.checks = {}, {}
 
     def register_tool(self, name, toolset, schema, handler, check_fn=None, is_async=False, emoji="", description=""):
-        assert toolset == "hq_tasks" and schema["name"] == name
+        assert toolset == "inkbot_tasks" and schema["name"] == name
         self.tools[name], self.checks[name] = handler, check_fn
 
 

@@ -131,7 +131,7 @@ def test_needs_approval_asks_every_call_through_hermes(config, monkeypatch):
     again = perms.check("mcp__linear__create_issue", {"team": "web", "title": "Fix the login page"}, config)
     other = perms.check("mcp__linear__create_issue", {"title": "Another", "team": "web"}, config)
     assert verdict["rule_key"] == again["rule_key"] != other["rule_key"]
-    assert verdict["rule_key"].startswith("hq-connector:linear/create_issue:")
+    assert verdict["rule_key"].startswith("inkbot-connector:linear/create_issue:")
 
 
 def test_without_hermess_approve_a_tool_that_asks_is_refused(config, monkeypatch):
@@ -153,7 +153,7 @@ def test_auto_review_by_name_when_the_connector_gives_no_marks(config, monkeypat
     verdict = perms.check(perms.registered_name(server, tool), {"path": "/Users/me/notes.txt"}, config)
     assert (verdict is not None and verdict["action"] == "approve") is asked
     if asked:
-        assert verdict["rule_key"] == f"hq-connector:{server}/{tool}"   # one tool's Session covers its calls
+        assert verdict["rule_key"] == f"inkbot-connector:{server}/{tool}"   # one tool's Session covers its calls
 
 
 @pytest.mark.parametrize("name, changes", [
