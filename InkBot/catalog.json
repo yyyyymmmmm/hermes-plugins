@@ -3,7 +3,7 @@
   "pack_catalog": "inkbot-bridge/inkbot_pack/catalog.json",
   "plugins": {
     "inkbot-bridge": {
-      "sha256": "889cc8e5067e41d2bb9e955a95225c70787299b7623567bd674a7ffe775ccec8",
+      "sha256": "2deee2691be1d677e6fc261b119ac5162155bb8e535883051411be47fbd36409",
       "version": "0.1.0"
     },
     "inkbot-browser": {

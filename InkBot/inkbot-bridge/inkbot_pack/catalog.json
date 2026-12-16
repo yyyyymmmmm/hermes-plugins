@@ -59,9 +59,9 @@
     "inkbot-apple-health": {
       "category": "skill",
       "history": {
-        "91382938b3c3d89b81a0d41724e4d9397e73753e08657489de4eee1f5a19f2a4": "0.1.0"
+        "15b3d00ef6e710b5d03983c8cfe7b46c22c3232b4973e16be0324d12071ffd2c": "0.1.0"
       },
-      "sha256": "91382938b3c3d89b81a0d41724e4d9397e73753e08657489de4eee1f5a19f2a4",
+      "sha256": "15b3d00ef6e710b5d03983c8cfe7b46c22c3232b4973e16be0324d12071ffd2c",
       "version": "0.1.0"
     },
     "inkbot-booking": {
@@ -99,9 +99,9 @@
     "inkbot-delivery-qa": {
       "category": "skill",
       "history": {
-        "e42047c7abe5cd7267f9edbd22d886ec880c7fd765c01471da9aecd84afce1b1": "0.1.0"
+        "71b38375443e3cec8d6383db0a5182118605cd04b84b24a99ea89c8df9e52966": "0.1.0"
       },
-      "sha256": "e42047c7abe5cd7267f9edbd22d886ec880c7fd765c01471da9aecd84afce1b1",
+      "sha256": "71b38375443e3cec8d6383db0a5182118605cd04b84b24a99ea89c8df9e52966",
       "version": "0.1.0"
     },
     "inkbot-flightaware": {
@@ -179,9 +179,9 @@
     "inkbot-media-library": {
       "category": "skill",
       "history": {
-        "07994c620f636b341162cc48284c0c213f4743df8a409b44def6cfd79da31304": "0.1.0"
+        "af735257674c5cd464217c492a96938707cbb5ed44aca072ab631dc28c85dc28": "0.1.0"
       },
-      "sha256": "07994c620f636b341162cc48284c0c213f4743df8a409b44def6cfd79da31304",
+      "sha256": "af735257674c5cd464217c492a96938707cbb5ed44aca072ab631dc28c85dc28",
       "version": "0.1.0"
     },
     "inkbot-memory-housekeeping": {
@@ -235,9 +235,9 @@
     "inkbot-shopping": {
       "category": "skill",
       "history": {
-        "69f9606016efd1a8cdbfa6571aa4402029d730f08fc79398435b9edf31d8d64d": "0.1.0"
+        "9325a01c290209c23c8019dcbdb2e41ac396b0ea852da356d3906fdc880c0eac": "0.1.0"
       },
-      "sha256": "69f9606016efd1a8cdbfa6571aa4402029d730f08fc79398435b9edf31d8d64d",
+      "sha256": "9325a01c290209c23c8019dcbdb2e41ac396b0ea852da356d3906fdc880c0eac",
       "version": "0.1.0"
     },
     "inkbot-skill-authoring": {
@@ -259,9 +259,9 @@
     "inkbot-travel-planning": {
       "category": "skill",
       "history": {
-        "4b2ec8b9b147fd6dc2daae64d9853f1bfc50118f72cd4392c0c806c4af7619f1": "0.1.0"
+        "74ad08606deb574b5c0b1720bf94310ce1f8bf1f4ab973763340e360737166cb": "0.1.0"
       },
-      "sha256": "4b2ec8b9b147fd6dc2daae64d9853f1bfc50118f72cd4392c0c806c4af7619f1",
+      "sha256": "74ad08606deb574b5c0b1720bf94310ce1f8bf1f4ab973763340e360737166cb",
       "version": "0.1.0"
     },
     "inkbot-tts": {
@@ -275,9 +275,9 @@
     "inkbot-wide-research": {
       "category": "skill",
       "history": {
-        "31b5cfafa70e4d62198c5b2c00ea64e668601a5b2e2bc8305a3797c5b0a5c4a3": "0.1.0"
+        "1f384fca4a2f98921f47a51e6c0bd3e46eaf9575778cfc378173a558aa4749f7": "0.1.0"
       },
-      "sha256": "31b5cfafa70e4d62198c5b2c00ea64e668601a5b2e2bc8305a3797c5b0a5c4a3",
+      "sha256": "1f384fca4a2f98921f47a51e6c0bd3e46eaf9575778cfc378173a558aa4749f7",
       "version": "0.1.0"
     },
     "memory/people/INDEX.md": {
