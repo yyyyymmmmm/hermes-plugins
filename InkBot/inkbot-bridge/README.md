@@ -13,7 +13,7 @@ Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为「手机互联 (Mob
 
 从上游 [hermes-hq-push 0.9.102](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-push) 分叉，保留 [MIT 许可证](LICENSE)。后续升级需同步维护 `plugin.yaml`、`dashboard/manifest.json` 与 `push.py` 中的版本号。使用 Hermes Python 环境在插件目录运行 `python -m unittest test_inkbot_bridge` 做离线检查。
 
-## 0.9.106
+## 0.1.0
 
 此版本附带 InkBot-Pack 1.2.0，为[OneDay 中文技能库](https://github.com/yyyyymmmmm/oneday-app/tree/e11e1061b20c61c6a620879a411c54cb1dbe8c1d/hermes-native-skills-cn) 的 InkBot 适配版，保留 [MIT 许可](inkbot_pack/LICENSE)。
 
@@ -21,7 +21,7 @@ Hermes 插件 ID 为 `inkbot-bridge`，管理器显示名为「手机互联 (Mob
 
 ## 选择、备份与恢复
 
-Bridge 0.9.106 随附 InkBot-Pack 1.2.0。查看清单不会写入档案。安装技能也不会自动授予外部服务、设备或账户权限。
+Bridge 0.1.0 随附 InkBot-Pack 1.2.0。查看清单不会写入档案。安装技能也不会自动授予外部服务、设备或账户权限。
 
 - **技能**　28 项都可选择。推荐项为调研、交付、购物和旅行。其余项目有依赖说明。点技能名称查看新版和文件差异。已有个人改动的目录默认保留，明确选择覆盖后会备份并替换整个目录，包括额外文件。恢复会还原上次版本，首次安装后恢复会移除新增技能。
 - **模板**　逐项对照当前和目标全文。合并保留个人内容并维护规则区块。覆盖替换所选文件或字段。写入后重新读取并核对备份。遇到手动编辑或旧预览，请重新读取后再决定。

@@ -1,5 +1,5 @@
 name: inkbot-bridge
-version: "0.9.106"
+version: "0.1.0"
 manifest_version: 2
 kind: standalone
 description: "手机互联：推送、锁屏批准、设备数据、任务目标和技能部署。Mobile Link: push notifications, lock-screen approvals, device data, tasks and goals, and skill deployment."

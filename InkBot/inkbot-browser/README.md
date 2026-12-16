@@ -10,4 +10,4 @@
 - 检查更新使用 `hermes plugins check-updates`。已通过可追踪来源安装的插件可以用 `hermes plugins update inkbot-browser` 更新。通过手动复制安装时需要手动更换源码。
 - 在有 PyYAML、FastAPI、websockets 的 Python 环境中运行 `python -m unittest discover -s tests`。浏览器集成测试需显式提供 `INKBOT_TEST_CHROME` 可执行路径。
 
-基于 [Hermes HQ Browser 3.13.1](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-browser) 修改，沿用协议版本和消息 schema，保留 [MIT 许可](LICENSE)。InkBot 3.13.2 仅在浏览相关回合提供操作提示，用户主动接管时不要求尝试密码库。
+基于 [Hermes HQ Browser 3.13.1](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-browser) 修改，沿用协议版本和消息 schema，保留 [MIT 许可](LICENSE)。InkBot 0.1.0 仅在浏览相关回合提供操作提示，用户主动接管时不要求尝试密码库。
