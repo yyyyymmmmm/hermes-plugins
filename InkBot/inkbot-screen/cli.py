@@ -59,8 +59,8 @@ def _release_revoked_holder(revoked) -> bool:
     """Hand control back when a person holds it through a revoked profile (or through a profile nobody
     recorded: fail safe). A person in control through a bot that keeps access keeps it."""
     from hermes_constants import hermes_home_key
-    from tools.bot_desktop import lease
     adapter = _load("adapter")
+    lease = adapter.desktop_modules()["lease"]
     adapter.install_agent_side()
     held = lease.get()
     if held.holder != lease.HUMAN:
@@ -137,8 +137,9 @@ def run(args) -> int:
         helper.save_settings({"enabled": False})
         helper.ctl({"cmd": "stop"})
         helper.remove_links(helper.known_homes())
-        from tools.bot_desktop import lease
-        _load("adapter").install_agent_side()
+        adapter = _load("adapter")
+        lease = adapter.desktop_modules()["lease"]
+        adapter.install_agent_side()
         if lease.get().holder == lease.HUMAN:
             lease.release()
             print("Control handed back to the agents.")

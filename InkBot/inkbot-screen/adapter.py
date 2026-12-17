@@ -13,6 +13,7 @@ screen-backend hook). Patches apply only on macOS.
 """
 from __future__ import annotations
 
+import importlib
 import inspect
 import logging
 import sys
@@ -45,13 +46,21 @@ STATUS_FIELDS = ["profile", "supported", "installed", "missing", "running", "pid
 # Newer Hermes can place Linux screens inside a terminal sandbox. Its two additive
 # status fields have safe defaults for this Mac console; other additions still fail closed.
 PLACEMENT_STATUS_DEFAULTS = {"placement": "gateway", "image_switch": None}
-# Core call sites whose behaviour the adapter relies on (checked in their source text).
-SOURCE_CONTRACTS = {
-    "tui_gateway.methods_display": ["from tools.bot_desktop import runtime as _bd_runtime", "_bd_runtime.rfb_socket_path() is None",
-                                    "from tools.bot_desktop.thumbnail import thumbnail_data_url"],
-    "hermes_cli.web_routers.display": ["RfbClientFilter(_may_send_input)"],
-    "tools.bot_desktop.lease": ["def _transition(profile_key", "_path(profile_key)", "_notify(key, lease)"],
-}
+# Core call sites whose behaviour the adapter relies on (checked in their source text). Each entry is
+# (module paths, needles); a needle may be a tuple of alternative spellings so an upstream module move or
+# import-style change stays compatible.
+SOURCE_CONTRACTS = [
+    (("tui_gateway.methods_display",), [
+        ("from tools.bot_desktop import runtime as _bd_runtime",
+         "from bots.desktop import runtime as _bd_runtime"),
+        "_bd_runtime.rfb_socket_path() is None",
+        ("from tools.bot_desktop.thumbnail import thumbnail_data_url",
+         "from bots.desktop.thumbnail import thumbnail_data_url"),
+    ]),
+    (("hermes_cli.web_routers.display",), ["RfbClientFilter(_may_send_input)"]),
+    (("tools.bot_desktop.lease", "bots.desktop.lease"),
+     ["def _transition(profile_key", "_path(profile_key)", "_notify(key, lease)"]),
+]
 # display.* that answer from the helper (a launch, the signature check, a ctl round trip) run on the RPC
 # pool: inline, a slow one holds up every other RPC on the phone's one /api/ws, the heartbeat included.
 DISPLAY_LONG_HANDLERS = frozenset({"display.status", "display.observe", "display.start", "display.stop", "display.thumbnail"})
@@ -60,9 +69,48 @@ _originals: dict[str, Callable] = {}
 _installed: set[str] = set()
 
 
+# Hermes moved these modules from ``tools.bot_desktop`` to ``bots.desktop``; try the current package
+# first and fall back to the older path (which newer builds keep as a shim).
+DESKTOP_PACKAGES = ("bots.desktop", "tools.bot_desktop")
+
+
+def desktop_modules():
+    last_error: Optional[Exception] = None
+    for base in DESKTOP_PACKAGES:
+        try:
+            return {name: importlib.import_module(f"{base}.{name}") for name in ("runtime", "thumbnail", "lease")}
+        except ModuleNotFoundError as exc:
+            last_error = exc
+    raise last_error or ModuleNotFoundError("Hermes desktop modules are not available")
+
+
 def _modules():
-    from tools.bot_desktop import lease, runtime, thumbnail
-    return {"runtime": runtime, "thumbnail": thumbnail, "lease": lease}
+    return desktop_modules()
+
+
+def _contract_missing(text: str, needles) -> list[str]:
+    """The needles absent from a module's source; a tuple needle matches any of its alternatives."""
+    missing = []
+    for needle in needles:
+        alternatives = (needle,) if isinstance(needle, str) else tuple(needle)
+        if not any(alternative in text for alternative in alternatives):
+            missing.append(alternatives[0])
+    return missing
+
+
+def _signature_matches(fn, pinned: list[tuple[str, Any, Any]]) -> bool:
+    """The pinned parameters are still there unchanged; any added parameter is optional.
+
+    Hermes may add optional parameters to a function the adapter replaces, so tolerate optional
+    additions; removed, renamed, reordered or newly required parameters remain real drift.
+    """
+    params = list(inspect.signature(fn).parameters.values())
+    got = [(p.name, p.kind, p.default) for p in params]
+    pinned_names = {name for name, _kind, _default in pinned}
+    if [item for item in got if item[0] in pinned_names] != pinned:
+        return False
+    return all(p.default is not P.empty or p.kind in (P.VAR_POSITIONAL, P.VAR_KEYWORD)
+               for p in params if p.name not in pinned_names)
 
 
 def _router_socket_problem(module, text: str) -> Optional[str]:
@@ -95,7 +143,7 @@ def verify_shapes() -> list[str]:
     try:
         mods = _modules()
     except Exception as exc:  # noqa: BLE001 - an import failure is drift too
-        return [f"tools.bot_desktop import failed: {exc}"]
+        return [f"Hermes desktop modules import failed: {exc}"]
     for dotted, params in EXPECTED.items():
         module, name = dotted.split(".")
         # Once patched, the shape that matters is the one this adapter replaced.
@@ -104,12 +152,10 @@ def verify_shapes() -> list[str]:
             problems.append(f"{dotted} is missing")
             continue
         try:
-            got = [(p.name, p.kind, p.default) for p in inspect.signature(fn).parameters.values()]
+            if not _signature_matches(fn, params):
+                problems.append(f"{dotted}{inspect.signature(fn)} differs from the pinned shape")
         except (TypeError, ValueError):
             problems.append(f"{dotted} has no signature")
-            continue
-        if got != params:
-            problems.append(f"{dotted}{inspect.signature(fn)} differs from the pinned shape")
     field_map = getattr(mods["runtime"].DesktopStatus, "__dataclass_fields__", {})
     fields = list(field_map)
     modern_fields = STATUS_FIELDS + list(PLACEMENT_STATUS_DEFAULTS)
@@ -123,18 +169,31 @@ def verify_shapes() -> list[str]:
     if sandbox_running is not None:
         original = _originals.get(f"{mods['runtime'].__name__}.sandbox_screen_running", sandbox_running)
         try:
-            if list(inspect.signature(original).parameters):
+            if any(p.default is P.empty and p.kind not in (P.VAR_POSITIONAL, P.VAR_KEYWORD)
+                   for p in inspect.signature(original).parameters.values()):
                 problems.append("runtime.sandbox_screen_running no longer accepts zero arguments")
         except (TypeError, ValueError):
             problems.append("runtime.sandbox_screen_running has no signature")
-    for module_name, needles in SOURCE_CONTRACTS.items():
+    for module_names, needles in SOURCE_CONTRACTS:
+        module = None
+        last_error = None
+        for candidate in module_names:
+            try:
+                module = importlib.import_module(candidate)
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+        if module is None:
+            problems.append(f"{module_names[0]} unreadable: {last_error}")
+            continue
+        module_name = module.__name__
         try:
-            module = __import__(module_name, fromlist=["_"])
             text = inspect.getsource(module)
         except Exception as exc:  # noqa: BLE001
             problems.append(f"{module_name} unreadable: {exc}")
             continue
-        problems += [f"{module_name} no longer contains {needle!r}" for needle in needles if needle not in text]
+        for missing in _contract_missing(text, needles):
+            problems.append(f"{module_name} no longer contains {missing!r}")
         if module_name == "hermes_cli.web_routers.display":
             problem = _router_socket_problem(module, text)
             if problem:
@@ -438,10 +497,10 @@ def install_serve_side(helper, *, platform: str = sys.platform) -> bool:
     DesktopStatus = runtime.DesktopStatus
     profile_name = _originals.get(f"{runtime.__name__}._profile_name", runtime._profile_name)
 
-    def is_supported_host() -> bool:
+    def is_supported_host(**_unused) -> bool:
         return True
 
-    def status(profile: Optional[str] = None):
+    def status(profile: Optional[str] = None, **_unused):
         # The wire contract (DisplayStatus) forbids extra fields: "This Mac" in `display` is how a
         # client knows the screen is a shared Mac console; the rest is on /api/plugins/inkbot-screen/health.
         from hermes_constants import get_hermes_home
@@ -458,7 +517,7 @@ def install_serve_side(helper, *, platform: str = sys.platform) -> bool:
             install_command=None, browser=None, blocker=block if allowed else None,
             memory_available_mb=None, memory_limit_mb=None)
 
-    def start(*, wait_seconds: float = 15.0):
+    def start(*, wait_seconds: float = 15.0, **_unused):
         block = helper.blocker(profile=profile_name())
         if block:
             raise RuntimeError(block)
@@ -466,32 +525,34 @@ def install_serve_side(helper, *, platform: str = sys.platform) -> bool:
             raise RuntimeError(f"The InkBot-Screen helper did not start on the Mac (see {helper.state_dir() / 'helper.log'})")
         return status()
 
-    def stop() -> bool:
+    def stop(still_due: Optional[Callable[[], bool]] = None, **_unused) -> bool:
+        if still_due is not None and not still_due():
+            return False
         running = helper.ctl({"cmd": "stop"}) is not None
         helper.remove_links(helper.known_homes())
         return running
 
-    def rfb_socket_path():
+    def rfb_socket_path(**_unused):
         from hermes_constants import get_hermes_home
         if helper.blocker(profile=profile_name()) is not None or helper.ensure_running() is None:
             return None
         return helper.ensure_link(get_hermes_home())
 
-    def stop_if_idle() -> bool:
+    def stop_if_idle(launcher: Optional[tuple[int, float]] = None, **_unused) -> bool:
         return False  # the helper stops capturing when nobody watches and exits after idle_minutes
 
-    def ensure_started_for_tool() -> None:
+    def ensure_started_for_tool(**_unused) -> None:
         return None  # sharing never starts because the agent used computer_use
 
-    def install_command():
+    def install_command(**_unused):
         return None
 
-    def sandbox_screen_running():
+    def sandbox_screen_running(**_unused):
         # New Hermes routers prefer a sandbox relay when a stale terminal-screen
         # marker exists. This backend owns the Mac console and its private socket.
         return False
 
-    def thumbnail_data_url(max_size=(960, 600), quality: int = 72):
+    def thumbnail_data_url(max_size=(960, 600), quality: int = 72, **_unused):
         if helper.blocker(profile=profile_name()) is not None or helper.helper_status() is None:
             return None
         answer = helper.ctl({"cmd": "thumbnail", "max_w": int(max_size[0]), "max_h": int(max_size[1]), "quality": int(quality)}, timeout=5)

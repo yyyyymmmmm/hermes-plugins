@@ -18,6 +18,17 @@ from typing import Any, Callable, Iterable, Optional
 log = logging.getLogger("inkbot-screen")
 
 
+def _lease_module():
+    """Hermes' lease module: current package path first, then the older shim path."""
+    import importlib
+    for name in ("bots.desktop.lease", "tools.bot_desktop.lease"):
+        try:
+            return importlib.import_module(name)
+        except ModuleNotFoundError:
+            pass
+    raise ModuleNotFoundError("Hermes desktop lease module not found")
+
+
 class Watcher:
     def __init__(self, helper, *, homes: Callable[[], Iterable[Path]], broadcast: Callable[[str, dict], None],
                  snapshot: Callable[[Path], Optional[dict]], clock: Callable[[], float] = time.monotonic,
@@ -55,7 +66,7 @@ class Watcher:
 
     def tick(self) -> None:
         from hermes_constants import hermes_home_key
-        from tools.bot_desktop import lease as _lease
+        _lease = _lease_module()
 
         if self.mirror is not None:
             try:
