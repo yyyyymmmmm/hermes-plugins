@@ -1,0 +1,59 @@
+name: hermes-auto-titler
+# InkBot fork of Vocllum 0.3.2.1; deterministic title timestamps.
+version: 0.3.2.2
+description: "InkBot Beijing creation-time titles. With first_title_mode=plugin, the plugin tracks multi-turn evolution, drift, and session close, and never rewrites host configuration on install or uninstall."
+author: "Vocllum"
+license: Apache-2.0
+homepage: https://github.com/Vocllum/hermes-auto-titler
+manifest_version: 2
+api_version: 1
+# The plugin reads and writes titles through the storage interface Hermes 0.23.3 introduced.
+requires_hermes: ">=0.23.3"
+provides_hooks:
+  - pre_llm_call
+  - on_session_end
+  - on_session_finalize
+config_schema:
+  enabled:
+    type: bool
+    label: "Enable AutoTitler"
+    default: true
+    description: "Track session titles. Restart Hermes after changing this switch."
+  first_title_mode:
+    type: str
+    label: "First title"
+    default: builtin
+    choices: [builtin, plugin]
+    description: "builtin lets Hermes name the first turn; plugin starts evaluating from turn 1. Restart to switch. Neither changes the Hermes title switch."
+  strategy:
+    type: str
+    label: "Tracking strategy"
+    default: conservative
+    choices: [conservative, aggressive]
+    description: "conservative keeps the session's main subject; aggressive follows a sustained new main line sooner."
+  title_style:
+    type: str
+    label: "Title style"
+    default: concise
+    choices: [concise, complete]
+    description: "concise names the subject; complete briefly summarizes the main intent."
+  every_n_turns:
+    type: int
+    label: "Check every N turns"
+    default: 2
+    description: "Completed turns between checks; the minimum interval can defer them."
+  on_close:
+    type: bool
+    label: "Check on close"
+    default: true
+    description: "Queue a final check when a session closes; it can finish afterward."
+  rename_confirmations:
+    type: int
+    label: "Rename confirmations"
+    default: 1
+    description: "Further checks needed before changing an automatic title; 0 changes it immediately."
+  custom_instructions:
+    type: str
+    label: "Custom instructions"
+    default: ""
+    description: "Additional instructions for title generation."
