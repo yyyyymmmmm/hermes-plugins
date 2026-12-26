@@ -25,6 +25,19 @@ class PromptTests(unittest.TestCase):
         body.update(extras)
         return d.apply(self.home, "default", body)
 
+    def test_soul_upgrade(self):
+        current = d._template('SOUL.md')
+        self.assertIn('按需加载专业技能', current)
+        old = current.replace('- 问候、复述、短翻译和无风险的简单整数四则运算在宿主规则允许时直接答，不额外查资料、调工具或汇报进度；遵守指定输出格式。复杂计算或涉及钱款、精度、统计时用工具复核。面对决策，明确目标、约束、代价和风险，给出推荐及其成立条件。\n- 时间、实时事实、机器状态、文件、Git、哈希和编码必须用相应工具核实。先查前提，按原样使用标识符和参数；缺信息先查，无法核实时说明限制，不猜。结果异常或不全时换路径核对。\n- 执行任务先确认授权范围，写入时明确关键参数，外部变更后回读原目标；汇总用程序查重、核对总数。按要求逐项验收后再报完成。复杂任务按需加载专业技能、并行处理独立步骤，避免重复读取。', '- 简单问题直接回答。面对决策，明确目标、约束、代价和风险，给出推荐及其成立条件。证据不足时说明需要什么信息才能改变判断。')
+        self.assertEqual(d._sha(old), '5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1')
+        self.soul.write_text(old)
+        row = self.view()
+        self.assertEqual(row['proposed'], current)
+        self.save(self.save(row), 'restore')
+        self.assertEqual(self.soul.read_text(), old)
+        self.soul.write_text(old + '个人偏好')
+        self.assertFalse(self.view()['canApply'])
+
     def test_identity(self):
         original = self.soul.read_bytes()
         row = self.view()

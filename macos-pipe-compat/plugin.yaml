@@ -1,0 +1,6 @@
+name: macos-pipe-compat
+version: 0.1.0
+manifest_version: 2
+api_version: 1
+description: Use asynchronous pipe writes above the macOS safe size for the Hermes 1.0.8 local terminal.
+author: Local

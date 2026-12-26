@@ -1,10 +1,10 @@
 {
-  "packVersion": "0.1.0",
+  "packVersion": "0.1.1",
   "pack_catalog": "inkbot-bridge/inkbot_pack/catalog.json",
   "plugins": {
     "inkbot-bridge": {
-      "sha256": "84fe1ff7c9375dac52ecfd486afe9e625f6ad706258e7cfd704fc09a904fa903",
-      "version": "0.1.6"
+      "sha256": "92bcee6b1c5feeee1077b92d0ace3bebea15635239a599a2c41a81c09548db6c",
+      "version": "0.1.7"
     },
     "inkbot-browser": {
       "sha256": "f5a8a54efecad81b14169a4521317bdc780b0697d792df29ebf8df955f72c070",

@@ -1,0 +1,3 @@
+# 可选项；只合并此键，不要覆盖 config.yaml 或已有 agent 子项。
+agent:
+  execution_guidance: false

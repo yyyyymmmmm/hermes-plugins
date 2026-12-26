@@ -35,10 +35,11 @@
     "SOUL.md": {
       "category": "prompt",
       "history": {
-        "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1": "0.1.0"
+        "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1": "0.1.0",
+        "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99": "0.1.1"
       },
-      "sha256": "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1",
-      "version": "0.1.0"
+      "sha256": "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99",
+      "version": "0.1.1"
     },
     "SYSTEM_PROMPT.md": {
       "category": "prompt",
@@ -305,6 +306,6 @@
       "version": "0.1.0"
     }
   },
-  "packVersion": "0.1.0",
+  "packVersion": "0.1.1",
   "schema": 1
 }

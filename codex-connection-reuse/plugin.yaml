@@ -1,0 +1,6 @@
+name: codex-connection-reuse
+version: 0.1.0
+manifest_version: 2
+api_version: 1
+description: Extend direct Codex idle socket retention to 30 seconds in Hermes 1.0.8 only.
+author: Local

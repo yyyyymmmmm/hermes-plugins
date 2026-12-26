@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "prompts": [
     "standing-context/SOUL.md",
     "standing-context/SYSTEM_PROMPT.md",
@@ -871,7 +871,7 @@
     "standing-context/IDENTITY.md": "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195",
     "standing-context/INBOX.md": "02e035b47503412c3c23b33995424b5795b98719248d52b76fb355addc20a546",
     "standing-context/MEMORY.md": "927c9200e16527fc607c4cd7e7afb9f1c88940885e21141c0455f81b28668171",
-    "standing-context/SOUL.md": "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1",
+    "standing-context/SOUL.md": "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99",
     "standing-context/SYSTEM_PROMPT.md": "020efb41f1fcb6e489e3db6776b275fcb38bfbeb27478a8da57db23759e3cbda",
     "standing-context/deliverables/README.md": "dbf7c0b8bd0d81e8261eb709b4156e1a5bc2f501d024dd30dc668d497c91396c",
     "standing-context/memory/people/INDEX.md": "b1bab1962d40a5d94e9159f7505383b109a49c7138778ee0d764f1cc88d2a4ab",

@@ -290,6 +290,13 @@ def _plan(home, profile, key, locale="zh"):
                     proposed = None
             else:
                 proposed = None
+        elif key == "SOUL.md" and _sha(current.rstrip("\n")) == (
+                "be451982759cff0da5998eb82ccc19d4f0a048f02653090bb684bf29abade1d7"):
+            proposed = template
+            notes.append("已识别未修改的 0.1.0 工作原则，可升级并保留恢复副本。")
+        elif key == "SOUL.md" and current.startswith("# 工作原则\n") and template.strip() not in current:
+            proposed = None
+            notes.append("已有自定义工作原则，已停用自动合并以免重复。请先对照差异。")
         elif template.strip() in current:
             proposed = current
         elif key == _SYS and _LEGACY_TITLE in current:

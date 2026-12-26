@@ -9,7 +9,11 @@
 | 目录 | 说明 | 状态 |
 |---|---|---|
 | [auto-titler/](./auto-titler/) | 会话自动标题（科学命名配置、安装与排障） | 已收录 |
-| [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，手机互联 0.1.6，其余 0.1.1 | 已收录四个插件源码 |
+| [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，手机互联 0.1.7，其余 0.1.1 | 四个正式插件 |
+| [macos-pipe-compat/](./macos-pipe-compat/) | macOS 终端管道兼容 | 0.1.0 · 可选 |
+| [codex-connection-reuse/](./codex-connection-reuse/) | Codex 空闲连接上限 30 秒 | 0.1.0 · 实验 |
+
+[0.1.7 部署包](https://github.com/yyyyymmmmm/hermes-plugins/releases/tag/inkbot-bridge-v0.1.7) 同时携带四个正式插件和两个可选插件。后两者依赖私有接口，不通过市场校验，不自动启用。见 [部署与升级](./InkBot/README.md)。
 
 auto-titler 的上游插件本体仍在 [Vocllum/hermes-auto-titler](https://github.com/Vocllum/hermes-auto-titler)；auto-titler 目录放的是**使用说明与本机验证配置**，不是上游源码镜像。
 
