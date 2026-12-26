@@ -1,16 +1,16 @@
-# 主动提醒 (Proactive)
+# 主动提醒
 
 Forked from [the MIT-licensed upstream plugin](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-proactive). See [LICENSE](LICENSE). This build uses the plugin ID `inkbot-proactive`. The paired optional task plugin is `inkbot-bridge`.
 
 The inherited scheduler tests assume US Central time. Run the Python suite with `TZ=America/Chicago` and a temporary home. The running plugin follows the configured local timezone.
 
-> **0.1.0, off by default.** While it is off, nothing is added to your chats, the bot has none of its tools, its scheduled jobs are removed, and no checks run.
+> **0.1.1, off by default.** While it is off, nothing is added to your chats, the bot has none of its tools, its scheduled jobs are removed, and no checks run.
 
 Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you.
 
 Only when you opt in to each source, it reads this bot’s 1:1 chats, its connected apps (calendar, mail, Slack, Notion) and, on your main bot, your chats with your other bots and their unanswered reports — read-only. It can optionally run read-only command-line tools. What it reads goes only to the model your bot already uses.
 
-Open 主动提醒 (Proactive) in the Hermes dashboard to manage this extension. Leave the original extension disabled while using it, as both provide the same tool names. Settings and history are stored separately. No existing account is migrated.
+Open 主动提醒 in the Hermes dashboard to manage this extension. Leave the original extension disabled while using it, as both provide the same tool names. Settings and history are stored separately. No existing account is migrated.
 
 What changed from release to release is in [CHANGELOG.md](CHANGELOG.md).
 

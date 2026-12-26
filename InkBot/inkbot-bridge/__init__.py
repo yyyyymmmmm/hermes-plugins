@@ -181,6 +181,37 @@ else:
     _goals_spec.loader.exec_module(goals)
 
 log = logging.getLogger(push.NAME)
+
+
+def _bridge_module(stem):
+    """Load a sibling relative to this plugin, independent of cwd and sys.path."""
+    spec = importlib.util.spec_from_file_location(f"{__name__}.{stem}", Path(__file__).with_name(stem + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(spec.name, None)
+        raise
+    return module
+
+
+inkbot_progress = _bridge_module("inkbot_progress")
+
+
+def _install_interactive(ctx):
+    # Optional, version-gated integrations must never block plugin registration.
+    integrations = [("inkbot_warm", (ctx,)), ("inkbot_events", ())]
+    if os.environ.get("INKBOT_PREFIX_AUDIT") == "1":
+        integrations.append(("inkbot_prefix", (ctx,)))
+    for name, args in integrations:
+        try:
+            status = _bridge_module(name).install(*args)
+            log.info("inkbot-bridge: %s %s", name, status)
+        except Exception:
+            log.warning("inkbot-bridge: %s unavailable", name)
+
+
 _dispatcher = None
 _live_feed = None
 _sent_approvals: dict = {}
@@ -373,6 +404,11 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
     if not in_app and not served:
         return None
     notes = [shopping_note] if (in_app and shopping_note) else []
+    note = inkbot_progress.context_for(
+        in_app_chat=in_app, platform=platform, parent_session_id=parent_session_id,
+        user_message=user_message, conversation_history=conversation_history)
+    if note:
+        notes.append(note)
     if served:
         try:
             note = ask_cards.context_for(data_dir=push.data_dir(), platform=platform, parent_session_id=parent_session_id,
@@ -402,8 +438,15 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
         except Exception:
             log.debug("inkbot-bridge: alert-cards note skipped", exc_info=True)
     if served:
+        # Store initializes the schema at construction and opens its own connection
+        # per operation. Share that initialization only within this turn/profile.
         try:
-            note = tasks.context_for(store=_tasks_store(), profile=_profile(), platform=platform,
+            store = _tasks_store()
+        except Exception:
+            log.debug("inkbot-bridge: task store unavailable", exc_info=True)
+            return {"context": " ".join(notes)} if notes else None
+        try:
+            note = tasks.context_for(store=store, profile=_profile(), platform=platform,
                                      parent_session_id=parent_session_id, user_message=user_message,
                                      conversation_history=conversation_history, session_id=str(session_id or ""))
             if note:
@@ -411,7 +454,7 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
         except Exception:
             log.debug("inkbot-bridge: tasks note skipped", exc_info=True)
         try:  # [goals] 0.9.66: the person's goals by name and why; in a goal's own chat, its brief and the lead's duties
-            note = goals.context_for(store=_tasks_store(), profile=_profile(), platform=platform,
+            note = goals.context_for(store=store, profile=_profile(), platform=platform,
                                      parent_session_id=parent_session_id, user_message=user_message,
                                      conversation_history=conversation_history, session_id=str(session_id or ""))
             if note:
@@ -419,7 +462,7 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
         except Exception:
             log.debug("inkbot-bridge: goals note skipped", exc_info=True)
         try:  # [tasks] 0.9.47: an answer in a task's own chat starts it moving again (after the note read its question)
-            tasks.answer_started(_tasks_store(), str(session_id or ""), platform=platform, user_message=user_message)
+            tasks.answer_started(store, str(session_id or ""), platform=platform, user_message=user_message)
         except Exception:
             log.debug("inkbot-bridge: tasks answer not noted", exc_info=True)
     return {"context": " ".join(notes)} if notes else None
@@ -1073,4 +1116,5 @@ def register(ctx):
     _gateway_logins()
     _onepassword_allow()
     _serve_warmup()
+    _install_interactive(ctx)
     _tasks_prep_job()

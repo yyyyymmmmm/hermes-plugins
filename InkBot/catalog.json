@@ -3,20 +3,20 @@
   "pack_catalog": "inkbot-bridge/inkbot_pack/catalog.json",
   "plugins": {
     "inkbot-bridge": {
-      "sha256": "9012e999c353ecb8fa47d55b46b40c846b4b702da56a44fe4d5a02f72e5c88ea",
-      "version": "0.1.0"
+      "sha256": "8c2da2c77e891546cee4a2c856f28aed139a0f516c038ca84eefbbb7bf0889c9",
+      "version": "0.1.5"
     },
     "inkbot-browser": {
-      "sha256": "c9d99ab0c049c131a3a5d017136a73b0e1e1614b1dbf3b53a519d199215542b1",
-      "version": "0.1.0"
+      "sha256": "f5a8a54efecad81b14169a4521317bdc780b0697d792df29ebf8df955f72c070",
+      "version": "0.1.1"
     },
     "inkbot-proactive": {
-      "sha256": "971bdae85ce5610281b7981dfb65b63e28a0e97cc6a9c3efc60560928d3ee2c7",
-      "version": "0.1.0"
+      "sha256": "d6ee57711bf7114af72b83b0c732bdc25c8eb2c3fbb2133a471a8f2f98b25508",
+      "version": "0.1.1"
     },
     "inkbot-screen": {
-      "sha256": "91af5b7373aa5c3e17cd0064e9b710030a296baeea514d542b48820d77a511d4",
-      "version": "0.1.0"
+      "sha256": "7725ae2cc2751b40717793d85479db5f4fafc4cf938860369450333decd99949",
+      "version": "0.1.1"
     }
   },
   "schema": 1

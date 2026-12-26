@@ -1,9 +1,9 @@
 {
   "name": "inkbot-proactive",
-  "label": "主动提醒 (Proactive)",
-  "description": "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source.",
+  "label": "主动提醒",
+  "description": "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。",
   "icon": "Sparkles",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "tab": {
     "path": "/inkbot-proactive",
     "position": "after:sessions"

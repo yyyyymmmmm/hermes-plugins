@@ -131,3 +131,16 @@ def test_format_request_is_not_a_persistent_preference_or_an_action(tmp_path):
     assert note(tmp_path, user_message="不要卡片", travel=False, shopping=False) is None
     assert note(tmp_path, user_message="text only", platform="cron") is None
     assert note(tmp_path, user_message="不要卡片", parent_session_id="child") is None
+
+
+def test_show_cards_notes_skip_unrelated_work_and_tool_chatter(tmp_path):
+    assert note(tmp_path, user_message="检查磁盘占用") is None
+    assert note(tmp_path, user_message="Hello!") is None
+    assert note(tmp_path, user_message="还有哪些房型？")
+    assert note(tmp_path, user_message="其他颜色呢？")
+    first = note(tmp_path)
+    assert len(first) < 640 and "`image`" in first
+    batch = [{"role": "assistant", "tool_calls": [{"id": "test"}]},
+             {"role": "tool", "content": "result"}] * 45
+    assert note(tmp_path, conversation_history=[{"role": "user", "content": first}, *batch]) is None
+    assert note(tmp_path, conversation_history=[{"role": "tool", "content": first}]) == first

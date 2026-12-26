@@ -1,4 +1,4 @@
-"""FastAPI routes for inkbot-proactive (0.1.0).
+"""FastAPI routes for inkbot-proactive (0.1.1).
 
 Mounted by the Hermes web server at ``/api/plugins/inkbot-proactive/``.
 Resolves the active profile's data directory per request (supporting multi-profile

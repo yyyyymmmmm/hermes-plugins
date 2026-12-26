@@ -20,6 +20,11 @@ _LOC.update({k: "workspace/" + k for k in {"IDENTITY.md", "deliverables/README.m
 _LOC.update(dict.fromkeys(_MEMORY, "memories/MEMORY.md"))
 TEMPLATE_IDS = frozenset(_LOC)
 _SYS = "SYSTEM_PROMPT.md"
+# 0.1.0 was also distributed as unmarked text. Only replace an intact,
+# standalone copy. No fuzzy matching of user-owned instructions.
+_LEGACY_TITLE = "# InkBot 会话操作规范"
+_LEGACY_SIZE = 4610
+_LEGACY_SHA = "554089655963fc643f819c6c90e90a17c400a102a873929ab6b91e7b905b32a7"
 _TITLES = {
     "SOUL.md": ("工作风格 · 务实理性", "Working style"), "AGENTS.md": ("工作区规则", "Workspace rules"),
     "IDENTITY.md": ("身份与称呼", "Identity"), "SYSTEM_PROMPT.md": ("系统提示词", "System prompt"),
@@ -132,11 +137,24 @@ def _content(key, raw):
     return agent.get("system_prompt", "")
 
 
+def _merge_legacy_system(current, block):
+    """Return a safe update for exactly one old template. Preserve surrounding personal text."""
+    left = current.index(_LEGACY_TITLE)
+    right = left + _LEGACY_SIZE
+    if (current.count(_LEGACY_TITLE) != 1 or _sha(current[left:right]) != _LEGACY_SHA
+            or current[:left].split("\n")[-1].strip()
+            or current[right:].split("\n", 1)[0].strip()):
+        return None
+    return current[:left] + block + current[right:]
+
+
 def _target(home, key, config):
     if key == _SYS:
         doc = _config(config)
         display = doc.get("display") or {}
-        if (not isinstance(display, dict) or display.get("personality") or doc.get("channel_overrides")
+        if isinstance(display, dict) and display.get("personality"):
+            raise Conflict("已保留当前人格。它优先于系统提示词，请在会话中核对实际效果。")
+        if (not isinstance(display, dict) or doc.get("channel_overrides")
                 or os.environ.get("HERMES_EPHEMERAL_SYSTEM_PROMPT")):
             raise Conflict("存在其他优先级更高的提示设置，保留原有配置。")
         return home / "config.yaml"
@@ -274,10 +292,14 @@ def _plan(home, profile, key, locale="zh"):
                 proposed = None
         elif template.strip() in current:
             proposed = current
+        elif key == _SYS and _LEGACY_TITLE in current:
+            proposed = _merge_legacy_system(current, block)
+            if proposed is not None:
+                notes.append("已识别完整旧版，仅更新原有规则区段。")
         else:
             proposed = current + ("\n\n" if current else "") + block
         if proposed is None:
-            notes.append("受管区块有改动，无法自动合并。")
+            notes.append("原有规则已改动或重复，请核对后再合并。")
         if key in ("SOUL.md", "AGENTS.md") and proposed and len(proposed) > 20_000:
             notes.append("合并结果过长，可能被宿主截断，已停用合并。")
             proposed = None

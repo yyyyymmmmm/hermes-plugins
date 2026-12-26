@@ -1,12 +1,12 @@
 name: inkbot-proactive
-version: "0.1.0"
+version: "0.1.1"
 manifest_version: 2
 kind: standalone
-label: "主动提醒 (Proactive)"
+label: "主动提醒"
 display_name:
   zh: "主动提醒"
   en: "Proactive"
-description: "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source."
+description: "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。"
 description_zh: "主动提醒：智能体主动找你、定时提醒，只读检查，默认关闭按来源开启。"
 description_en: "Proactive: your bot reaches out with timed reminders; read-only checks, off by default, opt in per source."
 requires_hermes: ">=0.22"

@@ -225,3 +225,15 @@ def test_in_app_chat_distinguishes_bot_chat_telegram_and_cron_runs(monkeypatch):
     state["key"] = ""
     state["env"] = {"HERMES_SESSION_SOURCE": "desktop"}
     assert plugin._in_app_chat() is True
+
+
+def test_alert_context_only_for_relevant_work(tmp_path):
+    alerts.note_cards(tmp_path)
+    args = dict(data_dir=tmp_path, platform="desktop")
+    for message in ("你好", "查一下内存占用", "Compare hotels"):
+        assert alerts.context_for(**args, user_message=message) is None
+    for message in ("看下未读邮件", "Check my calendar", "Any urgent updates?"):
+        note = alerts.context_for(**args, user_message=message)
+        assert note and len(note) < 350 and "`body`" in note
+        history = [{"role": "user", "api_content": [{"text": note}]}] + [{"role": "tool", "content": "ok"}] * 80
+        assert alerts.context_for(**args, user_message=message, conversation_history=history) is None

@@ -1806,8 +1806,8 @@ test("Settings: Advanced is five groups, one open at a time, each in plain words
     { watch_bots: ["wren"] },
   ]);
   assert.equal(text(byClass(ui.tree, "is-center").slice(-1)[0]), "For this bot only · Proactive " + version);
-  assert.equal(version, "0.1.0");
-  assert.equal(manifest.label, "主动提醒 (Proactive)");
+  assert.equal(version, "0.1.1");
+  assert.equal(manifest.label, "主动提醒");
 });
 
 test("Settings & Watches 0.7.0: night-before look, auto horizon watches, and budget activity in plain words", async () => {
@@ -2114,7 +2114,7 @@ test("inside InkBot: records only, no Settings tab, no switch, one line to the a
   byRole(ui.tree, "tab")[0].props.onKeyDown(Object.assign(event(), { key: "ArrowLeft" }));
   await ui.settle();
   assert.equal(byRole(ui.tree, "tab")[2].props["aria-selected"], true);
-  assert.match(text(ui.tree), /Change settings in Settings › Proactivity \(Beta\)\./);
+  assert.match(text(ui.tree), /Change settings in Settings › Proactive\./);
   // An address asking for Settings opens Today instead.
   const fromHash = await mount(overview080(), { hq: true, tab: "settings" });
   assert.equal(byRole(fromHash.tree, "tabpanel")[0].props.id, "inkbot-pro-panel-today");
@@ -2122,7 +2122,7 @@ test("inside InkBot: records only, no Settings tab, no switch, one line to the a
   await press(ui, byRole(ui.tree, "tab")[0], "Today");
   await press(ui, labelled(ui.tree, "Schedule details"), "the first card");
   assert.equal(button(dialog(ui.tree), "Change in Settings"), undefined);
-  assert.match(text(dialog(ui.tree)), /Change settings in Settings › Proactivity \(Beta\)\./);
+  assert.match(text(dialog(ui.tree)), /Change settings in Settings › Proactive\./);
   // Records still work: Check In Now, Hide and Undo, Open Items.
   await press(ui, button(dialog(ui.tree), "Done"), "Done");
   await press(ui, button(ui.tree, "Check In Now"), "Check In Now");
@@ -2141,7 +2141,7 @@ test("inside InkBot and off: no turn-on screen, just where to turn it on", async
   const page = text(ui.tree);
   assert.match(page, /Proactivity Beta Off · Nothing is read, noted or sent/);
   assert.doesNotMatch(page, /Keep track without the noise|Turn On Proactivity|Before you start/);
-  assert.match(page, /Proactivity is off for this bot\. Change settings in Settings › Proactivity \(Beta\)\./);
+  assert.match(page, /Proactivity is off for this bot\. Change settings in Settings › Proactive\./);
   assert.equal(labelled(ui.tree, "Proactivity"), undefined);
   assert.equal(page.split("Change settings in Settings").length - 1, 1);
 

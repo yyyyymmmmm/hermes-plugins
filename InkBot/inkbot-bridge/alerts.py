@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Callable
 from urllib.parse import urlparse
@@ -164,12 +165,19 @@ PROMPT_SECTION = (
 )
 
 CHAT_NOTE = (
-    f"{MARK} when you alert the user about an incoming external message or event (Slack, Gmail, text, Discord, "
-    "GitHub, Linear, Calendar, Sentry, etc.), call `notify_message` so they see a native card with BOTH your brief "
-    "commentary (`note`, or your chat message alongside the card) AND a verbatim preview of the actual incoming "
-    "message (`body` — their real words, not just a paraphrase), plus `app`, `from`, `where`, `when`, `badge`, and "
-    "`url`. If `notify_message` isn't in your tool list it is a deferred tool: load it with `tool_describe` and call "
-    "it through `tool_call`. Don't mention this note.]"
+    f"{MARK} respect the requested format. For incoming alerts use `notify_message` with a verbatim preview in `body`, "
+    "your summary in `note`, plus `app`, `from`, `where`, `when`, `badge` and `url` if known. "
+    "If deferred, check `tool_describe` before `tool_call`. Don't mention this note.]"
+)
+
+# Scheduled alerts have a separate dedicated path below. The tool's registered
+# system section stays available for unexpected alerts in unrelated turns.
+_ALERT_TOPIC = re.compile(
+    r"消息|邮件|信箱|收件|未读|私信|提醒|通知|警报|告警|预警|紧急|动态|来信|邀请|日程|日历|"
+    r"会议|群聊|短信|回信|微信|飞书|钉钉|企业微信|新进展|工单|"
+    r"\b(?:inbox|e?mails?|alerts?|notifications?|messages?|urgent|unread|reminders?|invites?|"
+    r"calendar|meetings?|events?|dms?|notify_message|slack|gmail|outlook|discord|sentry|imessage|"
+    r"linear|github|vercel|stripe|telegram|whatsapp)\b", re.I
 )
 
 JOB_NOTE = (
@@ -328,7 +336,16 @@ def not_typed(message: str) -> bool:
 
 
 def recently_noted(history) -> bool:
-    return any(MARK in _msg_text(m) for m in list(history or [])[-RESEND_AFTER:])
+    remaining = RESEND_AFTER
+    for row in reversed(history or ()):
+        if not isinstance(row, dict) or row.get("role") != "user":
+            continue
+        if MARK in _msg_text(row):
+            return True
+        remaining -= 1
+        if not remaining:
+            break
+    return False
 
 
 def context_for(*, data_dir: Path, platform: str = "", parent_session_id: str = "",
@@ -336,6 +353,8 @@ def context_for(*, data_dir: Path, platform: str = "", parent_session_id: str = 
     """The alert-cards guidance note for an app chat turn, or None."""
     app_surface = platform == "desktop" or (in_app_chat and platform in ("tui", "cli"))
     if not app_surface or parent_session_id or not isinstance(user_message, str) or not_typed(user_message):
+        return None
+    if not _ALERT_TOPIC.search(user_message):
         return None
     if not switched_on(data_dir) or not cards_shown(data_dir) or recently_noted(conversation_history):
         return None

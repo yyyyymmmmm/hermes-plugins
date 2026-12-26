@@ -1,4 +1,4 @@
-"""inkbot-proactive (0.1.0): Chief-of-Staff proactivity add-on for Hermes bots.
+"""inkbot-proactive (0.1.1): Chief-of-Staff proactivity add-on for Hermes bots.
 
 Off by default (``enabled: false``). While off:
 - ``pre_llm_call`` returns None (nothing added to chats)

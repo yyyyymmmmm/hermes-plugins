@@ -7,7 +7,7 @@ a few hundred others, so it looks the hotels up and writes them out. This note n
 that is tucked away.
 
 It rides ``pre_llm_call`` as the ask-cards note does (ask_cards.py), so it reaches chats that began before this
-version too: on the first turn, and again once it has scrolled out of the last ``RESEND_AFTER`` messages. It names
+version too: on relevant turns when absent from the last ``RESEND_AFTER`` visible messages. It names
 only the tools that exist here: travel's while travel.py has them on, shopping's while shopping.py does (each needs
 its switch on and an app that draws the cards). None of them on, no note. Off by itself while
 ``<plugin-data>/inkbot-bridge/show-cards.off`` exists. Only app chats a person typed in: never a helper run, a
@@ -65,36 +65,27 @@ def note(travel: bool, shopping: bool) -> str | None:
         return None
     things = _either([thing for thing, _ in kinds])
     tools = _either([tool for _, tool in kinds])
-    if shopping and travel:
-        options_hint = (
-            " This also applies whenever they ask what other colors, styles, finishes, models, rooms, cabins or "
-            "options exist for something they're buying or booking — don't answer with a text list of names; fetch "
-            "each option's real photo (`web_extract` or page data still works even when an order card has the "
-            "browser locked) and show them as cards right away on the first reply."
-        )
-    elif shopping:
-        options_hint = (
-            " This also applies whenever they ask what other colors, styles, finishes, models or options exist for "
-            "something they're buying — don't answer with a text list of names; fetch each variant's real photo "
-            "(`web_extract` or page data still works even when an order card has the browser locked) and show them "
-            "as cards right away on the first reply."
-        )
-    else:
-        options_hint = (
-            " This also applies whenever they ask what other options, rooms, cabins, airlines or alternatives exist "
-            "— don't answer with a text list of names; show them as cards right away on the first reply."
-        )
+    variants = "other colors, styles, finishes, models or options" if shopping else "other options"
     return (
-        f"{MARK} this chat draws cards. These defaults apply only when the user has not requested a different "
-        "format. Honor explicit text, table and no-card requests, including on later turns. If tools or verified "
-        f"data are unavailable, give verified details in text. Otherwise, when you have found {things} for them, show what you found by calling "
-        f"{tools} instead of writing a table or a list: they see each one as a card they can tap, with its picture, "
-        f"price and buttons.{options_hint} Every product or hotel card needs a real `image` photo URL from the page "
-        "(check `web_extract` markdown image links, `og:image`/JSON-LD, or the browser — never leave `image` out). "
-        "If the tool isn't listed, check whether it is available with `tool_describe` "
-        "and only if available call it through `tool_call`. One you only mention in passing stays plain text, and don't mention this "
-        "note.]"
+        f"{MARK} honor explicit display preferences first. When you have found {things} for them, "
+        f"use {tools} instead of writing a table or list. Include {variants} as cards on the first reply. "
+        "Product and hotel cards need a real page photo in `image` for each option. "
+        "If deferred, check `tool_describe` before `tool_call`. If unavailable, data unverified, "
+        "or mentioned in passing, give only verified facts in text. Don't mention this note.]"
     )
+
+
+# Only route a presentation hint. Tool availability, validation and confirmation
+# remain under the host's control. Never infer intent to purchase or book.
+_CARD_TOPIC = re.compile(
+    r"航班|机票|机舱|舱位|航空公司|转机|直飞|酒店|旅馆|住宿|订房|房型|民宿|旅行|旅程|出行|行程|"
+    r"购物|下单|购买|买|价[格钱]|比价|多少钱|商品|产品|款式|型号|尺码|颜色|商品图|选购|货品|卡片|"
+    r"预订|预定|其他选项|换一批|淘宝|京东|天猫|携程|飞猪|去哪儿|"
+    r"\b(?:cards?|flights?|airfares?|tickets?|airlines?|cabins?|hotels?|rooms?|lodging|book(?:ing)?|"
+    r"vacations?|travel|trips?|itinerar(?:y|ies)|prices?|products?|shopping|shop|buy|purchase|deals?|"
+    r"colou?rs?|styles?|sizes?|models?|variants?|options?|find me|compare|amazon|expedia|airbnb|"
+    r"show_flights|show_hotels|show_products)\b", re.I
+)
 
 
 def _text(message) -> str:
@@ -117,7 +108,18 @@ def not_typed(message: str) -> bool:
 
 
 def recently_noted(history) -> bool:
-    return any(MARK in _text(m) for m in list(history or [])[-RESEND_AFTER:])
+    visible = 0
+    for row in reversed(history or ()):
+        if not isinstance(row, dict) or row.get("role") not in ("user", "assistant"):
+            continue
+        if row.get("role") == "assistant" and (row.get("tool_calls") or not row.get("content")):
+            continue
+        if row.get("role") == "user" and MARK in _text(row):
+            return True
+        visible += 1
+        if visible >= RESEND_AFTER:
+            break
+    return False
 
 
 def context_for(*, data_dir: Path, travel: bool, shopping: bool, platform: str = "", parent_session_id: str = "",
@@ -126,10 +128,10 @@ def context_for(*, data_dir: Path, travel: bool, shopping: bool, platform: str =
     app_surface = platform == "desktop" or (in_app_chat and platform in ("tui", "cli"))
     if not app_surface or parent_session_id or not isinstance(user_message, str) or not_typed(user_message):
         return None
-    if not switched_on(data_dir) or not (travel or shopping):
+    if not (travel or shopping) or not switched_on(data_dir):
         return None
     if prefers_text(user_message):
         return FORMAT_NOTE
-    if recently_noted(conversation_history):
+    if not _CARD_TOPIC.search(user_message) or recently_noted(conversation_history):
         return None
     return note(travel, shopping)

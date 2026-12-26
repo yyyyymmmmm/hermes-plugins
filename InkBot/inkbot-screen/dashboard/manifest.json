@@ -1,8 +1,8 @@
 {
   "name": "inkbot-screen",
-  "label": "屏幕共享 (Screen Sharing)",
-  "description": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。Screen Sharing: let your agent see your screen; the Mac helper needs its own permission.",
-  "version": "0.1.0",
+  "label": "屏幕共享",
+  "description": "屏幕共享：让智能体看你的屏幕，需单独授权 Mac 助手。",
+  "version": "0.1.1",
   "icon": "Monitor",
   "tab": {
     "hidden": true

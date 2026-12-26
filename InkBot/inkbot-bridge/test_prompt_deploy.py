@@ -61,6 +61,33 @@ class PromptTests(unittest.TestCase):
         self.save(applied, "restore")
         self.assertEqual(self.cfg.read_bytes(), original)
 
+    def test_unmarked_template_upgrades_without_duplicating(self):
+        # Synthetic old digest keeps the test valid as the current bundle evolves.
+        legacy = d._LEGACY_TITLE + "\n\n旧规则"
+        replacement = d._LEGACY_TITLE + "\n\n新规则"
+        prompt = "自定义偏好\n" + legacy + "\n个人要求"
+        self.cfg.write_text(d._config(self.cfg.read_text(), prompt))
+        with patch.object(d, "_LEGACY_SHA", d._sha(legacy)), patch.object(d, "_LEGACY_SIZE", len(legacy)), \
+                patch.object(d, "_template", return_value=replacement):
+            before = self.view(d._SYS)
+            self.assertTrue(before["canApply"], before["detail"])
+            page = self.save(before)
+            self.assertFalse(page["canApply"])
+            self.assertEqual(page["current"].count(d._LEGACY_TITLE), 1)
+            self.assertNotIn("旧规则", page["current"])
+            self.assertTrue(page["current"].startswith("自定义偏好\n"))
+            self.assertTrue(page["current"].endswith("\n个人要求"))
+            self.assertEqual(self.save(page, "restore")["current"], prompt)
+
+    def test_unmarked_edits_and_duplicates_block_automatic_merge(self):
+        legacy = d._LEGACY_TITLE + "\n\n旧规则"
+        with patch.object(d, "_LEGACY_SHA", d._sha(legacy)), patch.object(d, "_LEGACY_SIZE", len(legacy)):
+            for edited in (legacy + "已编辑", legacy + "\n" + legacy, legacy.replace("旧", "改")):
+                self.cfg.write_text(d._config(self.cfg.read_text(), edited))
+                view = self.view(d._SYS)
+                self.assertFalse(view["canApply"])
+                self.assertEqual(view["current"], edited)
+
     def test_unsafe(self):
         for text in ("display:\n  personality: happy", "agent: &a {}\nother: *a", "agent: {}\nagent: {}"):
             self.cfg.write_text(text)

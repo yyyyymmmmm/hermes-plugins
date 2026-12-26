@@ -8,10 +8,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 LABELS = {
-    "inkbot-bridge": "手机互联 (Mobile Link)",
-    "inkbot-browser": "浏览器 (Browser)",
-    "inkbot-proactive": "主动提醒 (Proactive)",
-    "inkbot-screen": "屏幕共享 (Screen Sharing)",
+    "inkbot-bridge": "手机互联",
+    "inkbot-browser": "浏览器",
+    "inkbot-proactive": "主动提醒",
+    "inkbot-screen": "屏幕共享",
 }
 
 
@@ -23,7 +23,10 @@ def main():
         plugins = Path(temp) / "hermes" / "plugins"
         plugins.mkdir(parents=True)
         env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR") if k in os.environ}
-        env.update(HOME=temp, HERMES_HOME=str(plugins.parent), COLUMNS="220", NO_COLOR="1")
+        # Validation must not start the host's default-plugin installer. It can
+        # outlive the CLI and recreate the disposable cache during cleanup.
+        env.update(HOME=temp, HERMES_HOME=str(plugins.parent), COLUMNS="220", NO_COLOR="1",
+                   HERMES_DISABLE_LAZY_INSTALLS="1")
         def run(*args):
             return subprocess.run([cli,"plugins", *args], cwd=temp, env=env,
                                   text=True, capture_output=True, timeout=120)
