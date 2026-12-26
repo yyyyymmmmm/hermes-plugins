@@ -22,28 +22,21 @@ def test_interactive_only():
 
 
 def test_no_extra_round_or_hidden_reasoning():
-    assert "简单问题直接答" in progress.NOTE
-    for note in (progress.NOTE, progress.TOOL_NOTE):
-        assert "同一轮" in note and "不泄露内部推理" in note and "审批" in note
-        assert len(note) <= 160
-    assert "首次调用前" in progress.TOOL_NOTE and "commentary" in progress.TOOL_NOTE
+    note = progress.NOTE
+    for phrase in ("无需工具直接答", "首次调用前", "用户可见", "commentary", "同一轮", "不泄露内部推理", "审批"):
+        assert phrase in note
+    assert len(note) <= 130
 
 
-def test_explicit_tool_jobs_do_not_inherit_casual_chat_cooldown():
-    # Model the Hermes hook, which includes the just-appended user row.
-    first = "用 Python 核对虚构订单，算出平均值，复核后用一句话给出总和。"
-    second = "用 Python 从虚构列表去重，计算中位数，复核后用一句话给结果。"
-    history = [{"role": "user", "content": "昨天聊了什么", "api_content": progress.NOTE},
-               {"role": "user", "content": first}]
-    assert hint(first, conversation_history=history) == progress.TOOL_NOTE
-    history[-1]["api_content"] = [{"type": "text", "text": progress.TOOL_NOTE}]
-    history += [{"role": "assistant", "tool_calls": [{"id": "test"}]},
-                {"role": "tool", "content": "ignored"}]
-    assert hint(first, conversation_history=history) is None
-    assert hint(conversation_history=history) is None
-    assert hint(second, conversation_history=history + [{"role": "user", "content": second}]) is None
-    history += [{"role": "user", "content": text} for text in ("只返回文案", "只输出译文", second)]
-    assert hint(second, conversation_history=history) == progress.TOOL_NOTE
+def test_followups_always_cover_the_first_tool_even_after_other_user_turns():
+    history = []
+    for message in ("你能做什么", "查一下今天的天气", "明天呢", "再看看", "继续", "用 Python 复核", "再算一次"):
+        row = {"role": "user", "content": message}
+        history.append(row)
+        assert hint(message, conversation_history=history) == progress.NOTE
+        row["api_content"] = [{"type": "text", "text": progress.NOTE}]
+        history += [{"role": "assistant", "tool_calls": [{"id": "t"}]},
+                    {"role": "tool", "content": "ignored"}]
 
 
 def test_explicit_tool_requests_respect_silence_and_scope():
@@ -52,21 +45,10 @@ def test_explicit_tool_requests_respect_silence_and_scope():
                     "Search the web, no commentary", "Don't use tools to run Python"):
         assert hint(message) is None
     for message in ("请检查最近的日志", "运行测试", "联网搜索最新文档", "Use Python to verify"):
-        assert hint(message) == progress.TOOL_NOTE
+        assert hint(message) == progress.NOTE
         assert hint(message, platform="cron") is None
         assert hint(message, parent_session_id="delegate") is None
         assert hint(message, in_app_chat=False) is None
-
-
-def test_local_history_ignores_tools_and_has_no_cross_chat_state():
-    noise = [{"role": "tool", "content": progress.NOTE}] * 120
-    assert hint(conversation_history=noise) == progress.NOTE
-    for payload in (progress.NOTE, [{"type": "text", "text": progress.NOTE}]):
-        seen = {"role": "user", "content": "查找", "api_content": payload}
-        assert hint(conversation_history=[seen, *noise]) is None
-        assert hint() == progress.NOTE
-        later = [{"role": "user", "content": "next"}] * progress.REMIND_AFTER
-        assert hint(conversation_history=[seen, *later]) == progress.NOTE
 
 
 def test_progress_reaches_the_real_plugin_hook_only_on_app_turns(tmp_path, monkeypatch):
@@ -85,8 +67,8 @@ def test_progress_reaches_the_real_plugin_hook_only_on_app_turns(tmp_path, monke
     event.update(user_message="用 Python 计算并核对题目中的总和",
                  conversation_history=[{"role": "user", "api_content": progress.NOTE}])
     reply = bridge.pre_llm_call(**event)
-    assert reply and reply["context"].count(progress.TOOL_NOTE) == 1
-    assert progress.NOTE not in reply["context"]
+    assert reply and reply["context"].count(progress.NOTE) == 1
+    assert not (bridge.pre_llm_call(**dict(event, user_message="只返回结果")) or {}).get("context")
     assert bridge.pre_llm_call(parent_session_id="other", **event) is None
     monkeypatch.setattr(bridge, "_in_app_chat", lambda: False)
     assert bridge.pre_llm_call(**event) is None

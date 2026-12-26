@@ -9,7 +9,7 @@
 | 目录 | 说明 | 状态 |
 |---|---|---|
 | [auto-titler/](./auto-titler/) | 会话自动标题（科学命名配置、安装与排障） | 已收录 |
-| [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，手机互联 0.1.5，其余 0.1.1 | 已收录四个插件源码 |
+| [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，手机互联 0.1.6，其余 0.1.1 | 已收录四个插件源码 |
 
 auto-titler 的上游插件本体仍在 [Vocllum/hermes-auto-titler](https://github.com/Vocllum/hermes-auto-titler)；auto-titler 目录放的是**使用说明与本机验证配置**，不是上游源码镜像。
 
