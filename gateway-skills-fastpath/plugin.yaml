@@ -1,0 +1,6 @@
+name: gateway-skills-fastpath
+version: 0.1.0
+manifest_version: 2
+api_version: 1
+description: Limit foreground gateway guide refresh join to 250 ms on Hermes 1.0.8.
+author: Local

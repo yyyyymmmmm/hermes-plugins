@@ -12,8 +12,9 @@
 | [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，手机互联 0.1.7，其余 0.1.1 | 四个正式插件 |
 | [macos-pipe-compat/](./macos-pipe-compat/) | macOS 终端管道兼容 | 0.1.0 · 可选 |
 | [codex-connection-reuse/](./codex-connection-reuse/) | Codex 空闲连接上限 30 秒 | 0.1.0 · 实验 |
+| [gateway-skills-fastpath/](./gateway-skills-fastpath/) | 云端技能目录前台等待上限 250 ms，仅 Hermes 1.0.8 | 0.1.0 · 实验 |
 
-[0.1.8 部署包](https://github.com/yyyyymmmmm/hermes-plugins/releases/tag/inkbot-bridge-v0.1.8) 包含四个正式插件及三个可选插件。手机互联仍为 0.1.7。两个兼容与性能插件不通过市场校验，所有可选插件均需手动安装。
+[0.1.9 部署包](https://github.com/yyyyymmmmm/hermes-plugins/releases/tag/inkbot-bridge-v0.1.9) 包含四个正式插件及四个可选插件。手机互联仍为 0.1.7。三个兼容与性能插件不通过市场校验，所有可选插件均需手动安装。
 
 ## 使用方式
 
