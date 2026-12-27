@@ -1,10 +1,12 @@
 # 主动提醒
 
+0.1.2 在真实投递成功或完成静默检查后记录进度。读取或投递失败时保留重试机会，避免把未完成检查当成没有变化。
+
 Forked from [the MIT-licensed upstream plugin](https://github.com/mrcharlesiv/hermes-hq-plugins/tree/a30edf271dc6455ac60fe9c0a7754b00537887bf/hermes-hq-proactive). See [LICENSE](LICENSE). This build uses the plugin ID `inkbot-proactive`. The paired optional task plugin is `inkbot-bridge`.
 
 The inherited scheduler tests assume US Central time. Run the Python suite with `TZ=America/Chicago` and a temporary home. The running plugin follows the configured local timezone.
 
-> **0.1.1, off by default.** While it is off, nothing is added to your chats, the bot has none of its tools, its scheduled jobs are removed, and no checks run.
+> **0.1.2, off by default.** While it is off, nothing is added to your chats, the bot has none of its tools, its scheduled jobs are removed, and no checks run.
 
 Proactivity lets your bot keep an eye on what you’ve left open (replies you owe, deadlines, trips) and tell you in its chat. It only reads; it never sends, books or changes anything for you.
 

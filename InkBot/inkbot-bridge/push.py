@@ -918,7 +918,9 @@ class DirectAPNs:
         return DeliveryError(code, f"APNs {code} {reason or (stderr or '').strip()[:120]}".strip(), transient)
 
 
-PLUGIN_VERSION = "0.1.7"   # keep in step with plugin.yaml (test_tasks.py: test_the_reported_version_is_the_manifests)
+# Read once when the plugin loads. The status route must describe the running
+# code even if a new version has since been placed on disk.
+PLUGIN_VERSION = json.loads((Path(__file__).parent / "dashboard" / "manifest.json").read_bytes())["version"]
 
 
 class Relay:

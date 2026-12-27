@@ -84,6 +84,7 @@ class Packet:
     prefetch_text: str = ""
     horizon_triggers: Tuple[watches.HorizonTrigger, ...] = ()
     early_tomorrow: Tuple[prefetch.CalendarEvent, ...] = ()
+    incomplete_reads: bool = False
 
     def is_quiet(self) -> bool:
         """True when nothing new arrived since the last check-in and nothing is due within 4 hours."""
@@ -519,7 +520,7 @@ def build(
         bot_digests.sort(key=lambda d: (0 if d.reports else 1, 0 if d.attention_tasks else 1))
 
     sources = _detect_sources(home, cfg) if cfg.get("scout_tools_enabled", False) else ()
-    pf_text = prefetch.render_for_packet(prefetch_snapshot, max_chars=1200) if prefetch_snapshot and prefetch_snapshot.available else ""
+    pf_text = prefetch.render_for_packet(prefetch_snapshot, max_chars=1200) if prefetch_snapshot else ""
     early_tom = (
         tuple(prefetch.early_tomorrow_events(prefetch_snapshot, checkin_time=str(cfg.get("checkin_time") or "08:00")))
         if prefetch_snapshot and prefetch_snapshot.available
@@ -547,6 +548,7 @@ def build(
         skip_note=str(cfg.get("skip_note") or "").strip(),
         recent_bot_said=tuple(recent_bot_said),
         prefetch_text=pf_text,
+        incomplete_reads=bool(prefetch_snapshot and prefetch_snapshot.errors),
         horizon_triggers=trig_tuple,
         early_tomorrow=early_tom,
     )
@@ -601,6 +603,7 @@ def render_checkin_context(
         has_sources=bool(pkt.sources),
         enrichment=enrichment,
         sources=pkt.sources,   # [proactivity-080] all-clear names only these kinds of app
+        incomplete_reads=pkt.incomplete_reads,
     )
     return _assemble_bounded(instr, "\n\n--- Pre-fetched local context ---\n", pkt, body_cap=MAX_PACKET_CHARS)
 

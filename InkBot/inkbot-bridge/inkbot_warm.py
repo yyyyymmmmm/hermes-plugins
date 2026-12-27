@@ -28,12 +28,15 @@ _BASE = "https://chatgpt.com/backend-api/codex"
 _prepared = weakref.WeakSet()
 _prepared_lock = threading.Lock()
 _send_epoch = 0
+_send_quiet_until = 0.0
 
 
 def note_send():
-    global _send_epoch
+    global _send_epoch, _send_quiet_until
     with _prepared_lock:
         _send_epoch += 1
+        # A delayed composer hint may arrive just after the real request.
+        _send_quiet_until = time.monotonic() + 2
 
 
 def is_prepared_stream(stream):
@@ -49,7 +52,7 @@ def _ready(pool):
     return any(c.can_handle_request(origin) and not c.has_expired() for c in pool.connections)
 
 
-def _prepare_transport(models, epoch):
+def _prepare_transport(models, epoch, eligible=None):
     """Anonymous HEAD on interactive open, never a model or auth call."""
     from agent import process_bootstrap as boot
     from hermes_cli.auth_codex import resolve_codex_runtime_credentials
@@ -71,18 +74,24 @@ def _prepare_transport(models, epoch):
     del creds
     for attempt in (1, 2):
         # A foreground send never waits for the worker and cancels its second
-        # attempt. Only a refused socket before TLS is eligible for one retry.
-        if epoch != _send_epoch or models.model_metadata_http.is_offline():
-            return
+        # attempt. Retry only a refused or timed-out TCP connect before TLS.
+        if (epoch != _send_epoch or models.model_metadata_http.is_offline()
+                or (eligible is not None and not eligible())):
+            return "cancelled"
         client = boot.build_keepalive_http_client(_BASE)
         if client is None:
             return
         with client:
-            if (type(client._transport).__name__ != "_SharedTransport"
-                    or _ready(client._transport._pool) or epoch != _send_epoch):
+            if type(client._transport).__name__ != "_SharedTransport":
                 return
-            if not _prepare_head(client, attempt):
-                return
+            if _ready(client._transport._pool):
+                return "ready"
+            if epoch != _send_epoch:
+                return "cancelled"
+            outcome = _prepare_head(client, attempt)
+            if outcome != "transient":
+                return outcome
+    return "transient"
 
 
 def _prepare_head(client, attempt):
@@ -99,7 +108,7 @@ def _prepare_head(client, attempt):
     try:
         # Dedicated client, standard certificate checks, same HTTPS origin.
         # No redirects, credentials, chat data or cookies carried across.
-        response = client.head("https://chatgpt.com/robots.txt", timeout=6.0,
+        response = client.head("https://chatgpt.com/robots.txt", timeout=3.0,
                                follow_redirects=False, extensions={"trace": trace})
         stream = response.extensions.get("network_stream")
         if stream is not None and response.status_code == 200:
@@ -108,8 +117,12 @@ def _prepare_head(client, attempt):
         log.info("连接准备 attempt=%d status=%d total_ms=%d", attempt, response.status_code,
                  round(1000 * (time.monotonic() - started)))
     except Exception as exc:
+        from httpx import ConnectTimeout
         cause = "other"
         for _ in range(6):
+            if isinstance(exc, ConnectTimeout):
+                cause = "connect_timeout"
+                break
             if isinstance(exc, ConnectionRefusedError):
                 cause = "refused"
                 break
@@ -118,8 +131,10 @@ def _prepare_head(client, attempt):
             exc = exc.__cause__ or exc.__context__
         log.info("连接准备 attempt=%d skipped=%s cause=%s total_ms=%d", attempt, step, cause,
                  round(1000 * (time.monotonic() - started)))
-        return step == "tcp" and cause == "refused"
-    return False
+        if step == "tcp" and cause in ("refused", "connect_timeout"):
+            return "transient"
+        return "failed"
+    return "prepared" if response.status_code == 200 and stream is not None else "unconfirmed"
 
 
 def _lease_idle_policy(boot, official, current_home, home, seconds=60.0):
@@ -261,6 +276,7 @@ class _Adapter:
         self.pending = {}  # scope -> most recent request, monotonic seconds
         self.probes = {}
         self.next_prepare = 0.0
+        self.transport_failed = False
         self.original_refresh = getattr(skills, _REFRESH)
         self.original_fetch = getattr(models, _FETCH)
 
@@ -340,14 +356,16 @@ class _Adapter:
             if getattr(self.skills, _MARK, None) is self:
                 delattr(self.skills, _MARK)
 
-    def background(self, key, task, *, defer_until_idle=False):
+    def background(self, key, task, *, defer_until_idle=False, allowed=None):
         with self.lock:
             first = time.monotonic()
             if key in self.pending:
                 self.pending[key] = first
-                return
+                return False
             if len(self.pending) >= 8:
-                return
+                return False
+            if key == ("transport",) and first < max(self.next_prepare, _send_quiet_until):
+                return False
             self.pending[key] = first
 
         def run():
@@ -355,7 +373,7 @@ class _Adapter:
                 # Even a background catalog lookup can renew a token under
                 # Hermes's shared auth lock. Keep that work away from a burst
                 # of sends, but never postpone discovery indefinitely.
-                while not sys.is_finalizing() and self.active():
+                while not sys.is_finalizing() and (allowed or self.active)():
                     if defer_until_idle:
                         with self.lock:
                             deadline = min(first + _MAX_DELAY_SECONDS, self.pending[key] + _IDLE_SECONDS)
@@ -373,21 +391,36 @@ class _Adapter:
 
         try:
             self.skills.spawn_context_thread(run, name="inkbot-prewarm", daemon=True).start()
+            return True
         except Exception:
             with self.lock:
                 self.pending.pop(key, None)
             log.debug("手机互联：后台预热未启动")
+            return False
 
-    def prepare(self):
-        # The pool is process-wide. Coalesce multiple views and cap attempts,
-        # including failures. No periodic wakeup or retry on the send path.
-        with self.lock:
-            now = time.monotonic()
-            if now < self.next_prepare:
-                return
-            self.next_prepare = now + 30
+    def prepare(self, *, allowed=None):
+        # One transport pool per process. Charge the cooldown only once a
+        # worker starts, never for a cancelled hint or a saturated queue.
         epoch = _send_epoch
-        self.background(("transport",), lambda: _prepare_transport(self.models, epoch))
+
+        def start():
+            with self.lock:
+                if epoch != _send_epoch:
+                    return
+                self.next_prepare = time.monotonic() + 30
+            result = _prepare_transport(self.models, epoch, allowed or self.active) or "skipped"
+            with self.lock:
+                # One shortened window per failure streak. Never arm a timer.
+                short = result == "transient" and not self.transport_failed and epoch == _send_epoch
+                if result in ("ready", "prepared"):
+                    self.transport_failed = False
+                elif result == "transient":
+                    self.transport_failed = True
+                if short:
+                    self.next_prepare = time.monotonic() + 5
+            log.info("预热结果 result=%s cooldown_s=%d", result, 5 if short else 30)
+
+        return self.background(("transport",), start, allowed=allowed)
 
     def refresh(self):
         scope = self.skills._resolve_scope()
@@ -419,6 +452,36 @@ def install(ctx=None):
     closed = False
     lifecycle = threading.Lock()
     release_idle = None
+
+    def composer_preflight(params, *, session_id=None, **kwargs):
+        # Use the session authority's authenticated plugin RPC. A separate
+        # dashboard worker owns a different pool and cannot warm this one.
+        # No input, routing parameters, filesystem fallback or token renewal.
+        unavailable = {"supported": False, "accepted": False}
+        if params != {} or session_id is not None or closed:
+            return unavailable
+        try:
+            from hermes_constants import get_default_hermes_root, get_hermes_home
+
+            home = get_default_hermes_root()
+            if os.getenv("INKBOT_CODEX_PRECONNECT") != "1" or get_hermes_home() != home:
+                return unavailable
+            current = adapter
+
+            def eligible():
+                # A plugin RPC has no bound chat. Only a previously attached
+                # interactive owner in this profile may schedule a worker.
+                if (current is None or closed or get_hermes_home() != home
+                        or os.getenv("INKBOT_CODEX_PRECONNECT") != "1"
+                        or current.models.model_metadata_http.is_offline()):
+                    return False
+                with current.lock:
+                    return any(route[0] == str(home) and lease is owner
+                               for route, lease in current.routes.items())
+
+            return {"supported": True, "accepted": eligible() and current.prepare(allowed=eligible)}
+        except Exception:
+            return unavailable
 
     def opened(platform="", reason="", **kwargs):
         nonlocal adapter
@@ -465,6 +528,13 @@ def install(ctx=None):
             if release_idle:
                 log.info("手机互联：已启用模型连接复用窗口 %ds", _idle_seconds())
         register("on_session_open", opened)
+        register_rpc = getattr(ctx, "register_rpc", None)
+        if callable(register_rpc):
+            try:
+                register_rpc("composer.preflight", composer_preflight)
+            except Exception:
+                # Older or restricted hosts can still prepare on session open.
+                log.debug("手机互联：当前网关不支持输入预热")
         return True
     except Exception:
         close()

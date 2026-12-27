@@ -60,6 +60,65 @@ class CatalogTests(unittest.TestCase):
             self.assertNotIn("installedVersion", custom)
             self.assertNotEqual(custom["sha256"], custom["installedSha256"])
 
+    def test_local_and_online_manifests_cannot_be_confused(self):
+        from release_bundle import publication
+        current = build(check=True)
+        version = current["suiteVersion"]
+        archive = f"InkBot-Hermes-Plugins-{version}.zip"
+        self.assertNotIn("commit", publication(current, archive, "d" * 64))
+        public = publication(current, archive, "d" * 64, "a" * 40)
+        self.assertEqual(public["tag"], "inkbot-plugins-v" + version)
+        self.assertEqual(public["commit"], "a" * 40)
+        with self.assertRaises(ValueError):
+            publication(current, archive, "d" * 64, "main")
+        with self.assertRaises(ValueError):
+            publication(current, "different.zip", "d" * 64, "a" * 40)
+
+    def test_release_rejects_drift_and_rollback(self):
+        from release_bundle import compare, version
+        old = build(check=True)
+        current = json.loads(json.dumps(old))
+        compare(old, current)
+        row = current["plugins"]["inkbot-bridge"]
+        row["sha256"] = "a" * 64
+        with self.assertRaisesRegex(ValueError, "requires a new version"):
+            compare(old, current)
+        row["version"] = "0.0.1"
+        with self.assertRaisesRegex(ValueError, "downgrade"):
+            compare(old, current)
+        row["version"] = "1.0.0"
+        compare(old, current)
+        self.assertGreater(version("0.1.10"), version("0.1.9"))
+        with self.assertRaises(ValueError):
+            version("1.0.0-rc1")
+
+    def test_one_version_drives_four_plugins_without_phantom_updates(self):
+        from suite_version import sync
+        from build_catalog import PLUGINS
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            previous = build(check=True)
+            for name in PLUGINS:
+                shutil.copytree(ROOT / name, root / name)
+            (root / "bundle.json").write_text('{"version":"23.0.0"}')
+            (root / "inkbot-bridge" / "sample.py").write_text("pass")
+            sync(root, PLUGINS)
+            updated = build(root, previous=previous)
+            self.assertEqual(updated, build(root, check=True, previous=previous))
+            self.assertEqual(updated["suiteVersion"], "23.0.0")
+            for key, item in updated["plugins"].items():
+                self.assertEqual(item["version"], "23.0.0")
+                required = "23.0.0" if key == "inkbot-bridge" else previous["plugins"][key]["changedIn"]
+                self.assertEqual(item["changedIn"], required)
+            (root / "bundle.json").write_text('{"version":"23.0.1"}')
+            sync(root, PLUGINS)
+            next_release = build(root, previous=updated)
+            self.assertEqual(next_release["plugins"]["inkbot-bridge"]["changedIn"], "23.0.0")
+            manifest = root / "inkbot-bridge/dashboard/manifest.json"
+            manifest.write_text(manifest.read_text().replace("23.0.1", "23.0.0"))
+            with self.assertRaisesRegex(ValueError, "mismatch"):
+                build(root, check=True)
+
     def test_no_shared_revision(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

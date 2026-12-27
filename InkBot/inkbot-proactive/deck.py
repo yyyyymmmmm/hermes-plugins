@@ -250,6 +250,7 @@ def checkin_instructions(
     has_sources: bool = True,
     enrichment: str = "",
     sources: Optional[Sequence[str]] = None,
+    incomplete_reads: bool = False,
 ) -> str:
     """Compact ephemeral `pre_llm_call` instructions for a fenced Chief-of-Staff check-in."""
     # [proactivity-080] "Check In Now" (manual) takes the morning path: live reads first, and it
@@ -327,7 +328,13 @@ def checkin_instructions(
         checked = checked_words(read_chats=read_chats, sources=sources if scout_tools else (), bots_read=bots_read)
     else:
         checked = checked_words(read_chats=read_chats, has_sources=has_sources and scout_tools, bots_read=bots_read)
-    if is_morning and (all_clear or is_manual):
+    if is_morning and (all_clear or is_manual) and incomplete_reads:
+        lines.append(
+            "Some calendar or mail reads failed. Report confirmed findings only. "
+            "If coverage is still incomplete, briefly say what could not be checked instead of giving "
+            "an all-clear. Never include raw errors or credentials. This check-in requires an answer."
+        )
+    elif is_morning and (all_clear or is_manual):
         when = "right now" if is_manual else "today"
         lines.append(
             "IF NOTHING NEEDS THE USER: reply with exactly one line and nothing else: "

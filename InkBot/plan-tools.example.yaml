@@ -1,0 +1,23 @@
+# Hermes 1.0.8 默认列表移除 todo_list 后的示例。已有自定义列表时，只从原列表移除 todo_list。
+tools:
+  tool_search:
+    defer:
+    - computer_use
+    - session_search
+    - image_generate
+    - process_manage
+    - cronjob_manage
+    - browser_vault
+    - text_to_speech
+    - drive_preview
+    - gui_tour
+    - desktop_preview
+    - annotate_preview
+    - manage_catalog
+    - show_tip
+    - desktop_project
+    - close_terminal
+    - set_theme
+    - read_terminal
+    - read_window_below
+    - focus_pane

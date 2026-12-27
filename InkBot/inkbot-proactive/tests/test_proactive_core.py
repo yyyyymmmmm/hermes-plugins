@@ -1615,6 +1615,74 @@ def _api(tmp_path, monkeypatch):
     return testclient.TestClient(app), store, ideas, cron, api_mod
 
 
+def test_health_checks_current_profile_without_touching_history_or_jobs(tmp_path, monkeypatch):
+    client, st, _, cron, api = _api(tmp_path, monkeypatch)
+    monkeypatch.setattr(api, "_active_profile", lambda: "sample")
+    monkeypatch.setattr(api, "_where", lambda _: pytest.fail("health must not load the inbox"))
+    monkeypatch.setattr(st, "get_status", lambda **kw: pytest.fail("health must not count activity"))
+    url = "/api/status?health=true&profile=sample"
+    assert not st.db_path.exists()
+    assert client.get(url).json() == {
+        "ok": True, "plugin": "inkbot-proactive", "profile": "sample", "enabled": False,
+        "activation": "current", "installedVersion": policy.BETA_VERSION, "version": policy.BETA_VERSION,
+    }
+    assert not st.db_path.exists()
+    st.update_settings({"enabled": True})
+    monkeypatch.setattr(st, "_connect", lambda **kw: pytest.fail("health must use a read-only connection"))
+    assert client.get(url).json()["enabled"] is True
+    assert not cron.jobs
+
+
+def test_health_fails_closed_on_missing_version_or_wrong_profile(tmp_path, monkeypatch):
+    client, st, _, cron, api = _api(tmp_path, monkeypatch)
+    monkeypatch.setattr(api, "_active_profile", lambda: "sample")
+    monkeypatch.setattr(api, "_PLUGIN_ROOT", tmp_path)
+    assert client.get("/api/status?health=true&profile=other").status_code == 409
+    action = "/api/settings?profile=sample"
+    assert client.patch(action, json={"enabled": True, "expected_profile": "other"}).status_code == 409
+    result = client.get("/api/status?health=true&profile=sample").json()
+    assert result["activation"] == "unknown" and result["installedVersion"] is None
+    assert client.patch(action, json={"enabled": True, "expected_profile": "sample"}).status_code == 409
+    assert not st.db_path.exists() and not cron.jobs
+
+
+def test_dashboard_remount_isolates_live_requests_and_does_not_relabel_old_policy(tmp_path, monkeypatch):
+    first, st, _, _, old = _api(tmp_path, monkeypatch)
+    monkeypatch.setattr(old._policy(), "BETA_VERSION", "0.0.0")
+    monkeypatch.setitem(sys.modules, "inkbot_proactive_policy", old._policy())
+    monkeypatch.setitem(sys.modules, "inkbot_proactive_store", old._store_mod())
+    second, _, _, _, new = _api(tmp_path, monkeypatch)
+    assert new._store_mod() is not old._store_mod()
+    assert new._store_mod().policy is new._policy()
+    assert old._store_mod().policy is old._policy()
+    assert new._sweep().policy is new._policy()
+    assert first.get("/api/status?health=true").json()["activation"] == "pending"
+    assert first.get("/api/status?health=true").json()["version"] == "0.0.0"
+    current = second.get("/api/status?health=true").json()
+    assert current["activation"] == "current" and current["version"] == policy.BETA_VERSION
+    assert not st.db_path.exists()
+
+
+def test_health_unreadable_database_is_not_reported_as_disabled(tmp_path, monkeypatch):
+    client, st, _, _, _ = _api(tmp_path, monkeypatch)
+    st.db_path.parent.mkdir(parents=True, exist_ok=True)
+    st.db_path.write_bytes(b"sample unavailable settings")
+    assert client.get("/api/status?health=true").status_code == 503
+    assert st.db_path.read_bytes() == b"sample unavailable settings"
+
+
+def test_scoped_toggle_changes_only_the_verified_profile(tmp_path, monkeypatch):
+    client, st, _, _, api = _api(tmp_path, monkeypatch)
+    monkeypatch.setattr(api, "_active_profile", lambda: "sample")
+    monkeypatch.setattr(api, "_start_check", lambda _: (False, None))
+    response = client.patch("/api/settings?profile=sample", json={"expected_profile": "sample", "enabled": True})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["profile"] == "sample" and payload["settings"]["enabled"] is True
+    assert "expected_profile" not in payload["settings"]
+    assert st.health_enabled() is True
+
+
 def _wait_for_check(client) -> Dict[str, Any]:
     for _ in range(200):
         check = client.get("/api/sweep").json()["check"]

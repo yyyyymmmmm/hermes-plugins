@@ -1,4 +1,4 @@
-"""FastAPI routes for inkbot-proactive (0.1.1).
+"""FastAPI routes for inkbot-proactive.
 
 Mounted by the Hermes web server at ``/api/plugins/inkbot-proactive/``.
 Resolves the active profile's data directory per request (supporting multi-profile
@@ -6,9 +6,14 @@ Resolves the active profile's data directory per request (supporting multi-profi
 """
 import contextvars
 import importlib.util
+import json
+import re
+import sqlite3
 import sys
 import threading
 import time
+import uuid
+import weakref
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -16,155 +21,109 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 router = APIRouter()
-_LOAD_LOCK = threading.Lock()
 _PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
-def _sibling(mod_name: str, filename: str):
-    existing = sys.modules.get(mod_name)
-    if existing is not None:
-        return existing
-    with _LOAD_LOCK:
-        existing = sys.modules.get(mod_name)
-        if existing is not None:
-            return existing
-        path = _PLUGIN_ROOT / filename
-        spec = importlib.util.spec_from_file_location(mod_name, path)
-        if spec is None or spec.loader is None:  # pragma: no cover
-            raise ImportError(f"Cannot load {path}")
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[mod_name] = mod
-        try:
-            spec.loader.exec_module(mod)
-        except Exception:
-            sys.modules.pop(mod_name, None)
-            raise
-        return mod
+def _load_runtime():
+    """Load one coherent package per mount, just as the gateway loads the plugin.
+
+    Hermes remounts the dashboard module but leaves siblings outside dashboard/
+    in sys.modules. Reusing the old global aliases mixed releases and profiles.
+    Relative imports in this package bind every route to the same generation.
+    No hooks are registered here. Existing requests keep their original modules.
+    """
+    name = "_inkbot_proactive_mount_" + uuid.uuid4().hex
+    spec = importlib.util.spec_from_file_location(
+        name, _PLUGIN_ROOT / "__init__.py", submodule_search_locations=[str(_PLUGIN_ROOT)]
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("Cannot load proactive runtime")
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[name] = package
+    try:
+        spec.loader.exec_module(package)
+    except BaseException:
+        for key in tuple(sys.modules):
+            if key == name or key.startswith(name + "."):
+                sys.modules.pop(key, None)
+        raise
+    # Routes and their worker functions retain the router through their globals.
+    # Once that generation is unreachable, its private imports can be released.
+    for key in tuple(sys.modules):
+        if key == name or key.startswith(name + "."):
+            weakref.finalize(router, sys.modules.pop, key, None)
+    return package
 
 
-def _fence():
-    return _sibling("inkbot_proactive_fence", "fence.py")
+_runtime = _load_runtime()
 
 
 def _policy():
-    _fence()
-    return _sibling("inkbot_proactive_policy", "policy.py")
-
-
-def _clock():
-    return _sibling("inkbot_proactive_clock", "clock.py")
+    return _runtime.policy
 
 
 def _turns():
-    return _sibling("inkbot_proactive_turns", "turns.py")
-
-
-def _deck():
-    return _sibling("inkbot_proactive_deck", "deck.py")
-
-
-def _cli_read():
-    return _sibling("inkbot_proactive_cli_read", "cli_read.py")
-
-
-def _prefetch():
-    _policy()
-    _clock()
-    _cli_read()
-    return _sibling("inkbot_proactive_prefetch", "prefetch.py")
-
-
-def _watches():
-    _policy()
-    _clock()
-    _radar()
-    _prefetch()
-    return _sibling("inkbot_proactive_watches", "watches.py")
+    return _runtime.turns
 
 
 def _store_mod():
-    _policy()
-    _clock()
-    return _sibling("inkbot_proactive_store", "store.py")
-
-
-def _tasks_link():
-    _policy()
-    _clock()
-    return _sibling("inkbot_proactive_tasks_link", "tasks_link.py")
-
-
-def _taste():
-    _policy()
-    return _sibling("inkbot_proactive_taste", "taste.py")
+    return _runtime.store
 
 
 def _radar():
-    _policy()
-    _clock()
-    return _sibling("inkbot_proactive_radar", "radar.py")
+    return _runtime.radar
 
 
 def _inbox_mod():
-    _store_mod()
-    return _sibling("inkbot_proactive_inbox", "inbox.py")
+    return _runtime.inbox
 
 
 def _chat_mod():
-    _turns()
-    return _sibling("inkbot_proactive_chat", "chat.py")
+    return _runtime.chat
 
 
 def _checkin():
-    _policy()
-    _turns()
-    return _sibling("inkbot_proactive_checkin", "checkin.py")
+    return _runtime.checkin
 
 
 def _packet():
-    _policy()
-    _clock()
-    _deck()
-    _cli_read()
-    _prefetch()
-    _watches()
-    _sibling("inkbot_proactive_session_scan", "session_scan.py")
-    _tasks_link()
-    _taste()
-    return _sibling("inkbot_proactive_packet", "packet.py")
+    return _runtime.packet
 
 
 def _sweep():
-    _store_mod()
-    _radar()
-    _turns()
-    _watches()
-    _sibling("inkbot_proactive_origin", "origin.py")
-    _sibling("inkbot_proactive_session_scan", "session_scan.py")
-    _tasks_link()
-    _taste()
-    _inbox_mod()
-    _chat_mod()
-    return _sibling("inkbot_proactive_sweep", "sweep.py")
+    return _runtime.sweep
 
 
 def _store():
-    _taste()  # ensure taste module is loaded so atomic respond_deck_task records taste
     return _store_mod().ProactiveStore()
 
 
-def _bot() -> str:
+def _active_profile() -> Optional[str]:
     try:
         from hermes_cli.profiles import current_profile_name
 
-        return str(current_profile_name("default") or "default")
+        return current_profile_name()
     except Exception:
         try:
             from hermes_cli.profiles import get_active_profile_name
 
-            return str(get_active_profile_name() or "default")
+            return get_active_profile_name()
         except Exception:
-            return "default"
+            return None
+
+
+def _bot() -> str:
+    return _active_profile() or "default"
+
+
+def _checked_profile(requested: Optional[str], expected: Optional[str] = None) -> Optional[str]:
+    # Compare with the context bound by Hermes, never infer the active profile
+    # from the URL. Existing dashboard requests without a selector still work.
+    active = _active_profile()
+    for name in (requested, expected):
+        if name is not None and (not active or name != active):
+            raise HTTPException(status_code=409, detail="profile_mismatch")
+    return active
 
 
 def _inbox():
@@ -218,6 +177,7 @@ def _reopen_evening_gate() -> None:
 # ── Request Models ─────────────────────────────────────────────────────────────
 
 class SettingsPatch(BaseModel):
+    expected_profile: Optional[str] = None
     enabled: Optional[bool] = None
     autonomy_mode: Optional[str] = None
     in_turn_enabled: Optional[bool] = None
@@ -312,10 +272,40 @@ class CheckinRunBody(BaseModel):
 
 # ── Routes ─────────────────────────────────────────────────────────────────────
 
+def _activation() -> Dict[str, Any]:
+    # The loaded policy is the running dashboard version. A newer disk manifest
+    # must never make an old process appear updated. The gateway hooks are
+    # separate and must be verified independently by the update coordinator.
+    running = _store_mod().policy.BETA_VERSION
+    installed = None
+    try:
+        manifest = json.loads((_PLUGIN_ROOT / "dashboard" / "manifest.json").read_bytes())
+        if isinstance(manifest, dict) and manifest.get("name") == _store_mod().PLUGIN_ID:
+            number = manifest.get("version")
+            if isinstance(number, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", number):
+                installed = number
+    except (ValueError, OSError):
+        pass
+    return {
+        "version": running,
+        "installedVersion": installed,
+        "activation": "unknown" if installed is None else "current" if running == installed else "pending",
+    }
+
+
 @router.get("/status")
-def get_status() -> Dict[str, Any]:
+def get_status(health: bool = False, profile: Optional[str] = None) -> Dict[str, Any]:
+    active = _checked_profile(profile)
     st = _store()
-    return st.get_status(inbox=_where(st))
+    if health:
+        # No inbox lookup, scheduler, migrations, activity, history or model calls.
+        try:
+            enabled = st.health_enabled()
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="settings_unavailable") from exc
+        return {"ok": True, "plugin": _store_mod().PLUGIN_ID, "profile": active,
+                "enabled": enabled, **_activation()}
+    return {**st.get_status(inbox=_where(st)), "profile": active, **_activation()}
 
 
 @router.get("/overview")
@@ -334,8 +324,11 @@ def get_overview() -> Dict[str, Any]:
 
 
 @router.patch("/settings")
-def patch_settings(body: SettingsPatch) -> Dict[str, Any]:
-    patch = body.model_dump(exclude_none=True)
+def patch_settings(body: SettingsPatch, profile: Optional[str] = None) -> Dict[str, Any]:
+    active = _checked_profile(profile, body.expected_profile)
+    if body.expected_profile is not None and _activation()["activation"] != "current":
+        raise HTTPException(status_code=409, detail="activation_pending")
+    patch = body.model_dump(exclude_none=True, exclude={"expected_profile"})
     st = _store()
     was_on = st.is_enabled()
     try:
@@ -353,7 +346,7 @@ def patch_settings(body: SettingsPatch) -> Dict[str, Any]:
     if schedule_keys & set(patch):
         chk = _checkin()
         chk.reconcile(st, home=chk.bot_home())
-    out: Dict[str, Any] = {"ok": True, "settings": settings}
+    out: Dict[str, Any] = {"ok": True, "profile": active, "settings": settings}
     # [proactivity-080] Turning it on starts one chat scan at once (it never posts), so every way of
     # turning it on shows something before the first check-in.
     if not was_on and settings.get("enabled") and settings.get("scan_recent_chats") is True:

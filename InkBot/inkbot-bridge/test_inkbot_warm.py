@@ -311,7 +311,7 @@ def test_longer_window_is_opt_in_per_profile_and_does_not_override_other_leases(
 
 def test_open_prepares_in_background_and_coalesces_bursts(env, monkeypatch):
     monkeypatch.setenv("INKBOT_CODEX_PRECONNECT", "1")
-    monkeypatch.setattr(env.module, "_prepare_transport", lambda m, epoch: env.calls.append(epoch))
+    monkeypatch.setattr(env.module, "_prepare_transport", lambda m, epoch, eligible=None: env.calls.append(epoch))
     enter(env)
     assert len(env.jobs) == 3 and not env.calls
     env.jobs.pop(0)()
@@ -325,8 +325,108 @@ def test_open_prepares_in_background_and_coalesces_bursts(env, monkeypatch):
     assert env.calls == [0]
 
 
+@pytest.fixture
+def hint(env, monkeypatch):
+    rpc = {}
+    env.ctx.register_rpc = lambda name, handler: rpc.update({name: handler})
+    env.home = env.route[0]
+    monkeypatch.setitem(sys.modules, "hermes_constants", NS(
+        get_default_hermes_root=lambda: "profile-a", get_hermes_home=lambda: env.home))
+    monkeypatch.delenv("INKBOT_CODEX_PRECONNECT", raising=False)
+    monkeypatch.setattr(env.module, "_prepare_transport", lambda m, epoch, eligible=None: env.calls.append(epoch))
+    assert env.module.install(env.ctx)
+    preflight = rpc["composer.preflight"]
+    assert preflight({}, session_id=None) == {"accepted": False, "supported": False}
+    monkeypatch.setenv("INKBOT_CODEX_PRECONNECT", "1")
+    assert preflight({}) == {"accepted": False, "supported": True}
+    env.hooks["on_session_open"](platform="desktop", reason="resume")
+    assert not preflight({})["accepted"]  # coalesced with open
+    env.jobs.pop(0)()
+    assert env.calls == [0]
+    env.calls.clear()
+    # RPC dispatch has a profile scope but no bound session.
+    env.route = None
+    env.now = 31
+    return preflight
+
+
+def test_short_cooldown_once_then_back_off(hint, env, monkeypatch, caplog):
+    outcomes = iter(["transient", "transient", "ready", "transient", "prepared"])
+    monkeypatch.setattr(env.module, "_prepare_transport", lambda *_: next(outcomes))
+    caplog.set_level("INFO")
+    for seconds in [5, 30, 30, 5, 30]:
+        assert hint({})["accepted"]
+        env.jobs.pop()()
+        env.now += seconds - 1
+        assert not hint({})["accepted"]
+        env.now += 1
+    assert "result=transient cooldown_s=5" in caplog.text
+    assert "result=prepared cooldown_s=30" in caplog.text
+
+
+def test_composer_uses_only_the_owners_background_transport(hint, env):
+    jobs = len(env.jobs)
+    assert not hint({"text": "example"})["accepted"]
+    assert not hint({"profile": "other"})["accepted"]
+    assert not hint({}, session_id="other")["accepted"]
+    env.home = "other"
+    assert not hint({})["supported"]
+    env.home = "profile-a"
+    assert hint({}) == {"accepted": True, "supported": True}
+    assert not hint({})["accepted"]
+    assert len(env.jobs) == jobs + 1 and not env.calls
+    env.jobs.pop()()
+    assert env.calls == [0] and len(env.jobs) == jobs
+    env.now += 29
+    assert not hint({})["accepted"]
+    env.now += 1
+    assert hint({})["accepted"]
+
+
+@pytest.mark.parametrize("change", ["unload", "offline", "profile", "send", "disable"])
+def test_composer_drops_stale_hints_before_work(hint, env, monkeypatch, change):
+    assert hint({})["accepted"]
+    if change == "unload":
+        env.unloaded.pop()()
+    elif change == "offline":
+        env.offline = True
+    elif change == "profile":
+        env.home = "other"
+    elif change == "send":
+        env.module.note_send()
+    else:
+        monkeypatch.delenv("INKBOT_CODEX_PRECONNECT")
+    env.jobs.pop()()
+    assert not env.calls and not hint({})["accepted"]
+    if change == "send":
+        env.now += 3
+        assert hint({})["accepted"]
+        env.jobs.pop()()
+        assert env.calls == [1]
+
+
+def test_composer_reports_spawn_failure_without_charging_cooldown(env, hint, monkeypatch):
+    def fail(*args, **kwargs):
+        raise RuntimeError("not available")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(env.skills, "spawn_context_thread", fail)
+        assert hint({}) == {"supported": True, "accepted": False}
+    assert hint({})["accepted"]
+
+
+def test_incompatible_plugin_rpc_does_not_disable_open(env):
+    def unsupported(*args):
+        raise TypeError("unsupported")
+
+    env.ctx.register_rpc = unsupported
+    enter(env)
+    assert len(env.jobs) == 2
+
+
 @pytest.mark.parametrize("mode,expected", [
-    ("cold", 1), ("refused", 2), ("already", 0), ("foreground", 1), ("custom", 0),
+    ("timeout", 2), ("recover", 2), ("tls_timeout", 1), ("read_timeout", 1),
+    ("send_timeout", 1), ("unknown", 1), ("cold", 1), ("refused", 2), ("already", 0), ("foreground", 1), ("custom", 0),
     ("proxy", 0), ("offline", 0), ("retired", 0), ("unsupported", 0), ("tls", 1),
 ])
 def test_prepare_is_anonymous_conditional_and_never_replays_model_traffic(env, monkeypatch, mode, expected):
@@ -353,6 +453,18 @@ def test_prepare_is_anonymous_conditional_and_never_replays_model_traffic(env, m
                    if mode == "already" else [])
         def handle_request(self, request):
             calls.append(request)
+            if mode == "tls_timeout":
+                request.extensions["trace"]("connection.start_tls.started", {})
+                raise httpx.ConnectTimeout("tls")
+            if mode == "read_timeout":
+                raise httpx.ReadTimeout("read")
+            if mode == "unknown":
+                raise OSError("unknown")
+            if mode == "send_timeout":
+                mod.note_send()
+                raise httpx.ConnectTimeout("send")
+            if mode == "timeout" or (mode == "recover" and len(calls) == 1):
+                raise httpx.ConnectTimeout("test")
             if mode in ("foreground", "refused", "tls"):
                 if mode == "foreground":
                     mod.note_send()
@@ -368,5 +480,5 @@ def test_prepare_is_anonymous_conditional_and_never_replays_model_traffic(env, m
     for request in calls:
         assert request.method == "HEAD" and str(request.url) == "https://chatgpt.com/robots.txt"
         assert "authorization" not in request.headers and "cookie" not in request.headers and not request.content
-    assert mod.is_prepared_stream(stream) == (mode == "cold")
+    assert mod.is_prepared_stream(stream) == (mode in ("cold", "recover"))
     assert not mod.is_prepared_stream(Stream())

@@ -99,7 +99,8 @@ class Approved:
 def _finding_key(finding: dict) -> tuple:
     line = finding.get("line")
     return (str(finding.get("severity") or "").lower(), str(finding.get("category") or ""),
-            shown(str(finding.get("file") or "")).strip(), int(line) if isinstance(line, int) or str(line).isdigit() else -1)
+            # Hermes prints scan reports with markup=False. Compare the literal file path.
+            str(finding.get("file") or "").strip(), int(line) if isinstance(line, int) or str(line).isdigit() else -1)
 
 
 def _block(lines: list[str], head) -> list[str] | None:

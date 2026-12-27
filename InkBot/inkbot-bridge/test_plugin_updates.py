@@ -63,6 +63,14 @@ def test_a_package_with_extras_matches_the_way_hermes_prints_it():
     assert updates.answer_for(printed, updates.Approved(packages="requests[socks]>=2.32")) == "n"
 
 
+def test_scan_file_paths_are_literal_and_never_markup():
+    literal = [dict(SHOWN_FINDINGS[0], file="clip/my [old] notes.py"), SHOWN_FINDINGS[1]]
+    displayed = CAUTION.replace("my notes.py", "my [old] notes.py")
+    assert updates.answer_for(displayed, updates.Approved(findings=literal)) == "y"
+    assert updates.answer_for(CAUTION, updates.Approved(findings=literal)) == "n"
+    assert updates.answer_for(displayed, updates.Approved(findings=SHOWN_FINDINGS)) == "n"
+
+
 def test_a_caution_scan_is_yes_only_for_the_findings_shown():
     assert updates.answer_for(CAUTION, updates.Approved(findings=SHOWN_FINDINGS)) == "y", "same findings, any order"
     held = []

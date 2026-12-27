@@ -201,7 +201,7 @@ inkbot_progress = _bridge_module("inkbot_progress")
 
 def _install_interactive(ctx):
     # Optional, version-gated integrations must never block plugin registration.
-    integrations = [("inkbot_warm", (ctx,)), ("inkbot_events", ())]
+    integrations = [("inkbot_warm", (ctx,)), ("inkbot_events", ()), ("inkbot_subscriptions", (ctx,))]
     if os.environ.get("INKBOT_PREFIX_AUDIT") == "1":
         integrations.append(("inkbot_prefix", (ctx,)))
     for name, args in integrations:
@@ -401,11 +401,14 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
     # prompts stay scoped to `_serves_app_sessions()` turns.
     in_app = _in_app_chat()
     served = _serves_app_sessions()
-    if not in_app and not served:
+    # Desktop/TUI binds a stored session ID rather than a messaging route. Recognize
+    # it for text guidance only. It must not opt another channel into cards or tools.
+    interactive = in_app or inkbot_progress.native_ui_turn(platform)
+    if not interactive and not served:
         return None
     notes = [shopping_note] if (in_app and shopping_note) else []
     note = inkbot_progress.context_for(
-        in_app_chat=in_app, platform=platform, parent_session_id=parent_session_id,
+        in_app_chat=interactive, platform=platform, parent_session_id=parent_session_id,
         user_message=user_message, conversation_history=conversation_history)
     if note:
         notes.append(note)

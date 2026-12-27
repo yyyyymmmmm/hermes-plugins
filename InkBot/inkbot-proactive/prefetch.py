@@ -390,8 +390,8 @@ def collect(
 ) -> PrefetchSnapshot:
     """Run deterministic read-only CLI pre-fetch when `cli_read_enabled` is true.
 
-    Never executes a shell, never mutates external state, and degrades silently to
-    ``EMPTY`` if CLI reading is disabled, binaries are absent, or commands time out.
+    Never executes a shell or mutates external state. Disabled or unavailable readers
+    return ``EMPTY``; an attempted read that failed is marked incomplete.
     """
     if not bool(settings.get("cli_read_enabled", False)):
         return EMPTY
@@ -417,10 +417,16 @@ def collect(
     def _call(prog: str, args: List[str]) -> Dict[str, Any]:
         try:
             if cli_runner is not None:
-                return run_fn(prog, args, allowed_programs=available, timeout=timeout)
-            return run_fn(prog, args, allowed_programs=available, which_fn=which_fn, timeout=timeout)
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+                result = run_fn(prog, args, allowed_programs=available, timeout=timeout)
+            else:
+                result = run_fn(prog, args, allowed_programs=available, which_fn=which_fn, timeout=timeout)
+            if result.get("ok"):
+                return result
+        except Exception:
+            pass
+        # A non-zero exit has stderr and no 'error' key. Treat it like a timeout,
+        # without putting private command output in the snapshot.
+        return {"ok": False, "error": "read unavailable"}
 
     # 1. Calendar events (today + optional tomorrow, or full week for open-item scans).
     if "spark" in available:
@@ -545,22 +551,25 @@ def early_tomorrow_events(
 
 def is_unchanged(store: Any, snapshot: PrefetchSnapshot, *, scope: str = "radar") -> bool:
     """True when pre-fetch succeeded and its content digest matches the previous run's digest."""
-    if not snapshot.available or not snapshot.fingerprint:
+    if snapshot.errors or not snapshot.available or not snapshot.fingerprint:
         return False
     prev = store.get_meta(f"prefetch_hash:{scope}")
     return bool(prev) and prev == snapshot.fingerprint
 
 
 def save_fingerprint(store: Any, snapshot: PrefetchSnapshot, *, scope: str = "radar") -> None:
-    if snapshot.available and snapshot.fingerprint:
+    if snapshot.available and snapshot.fingerprint and not snapshot.errors:
         store.set_meta(f"prefetch_hash:{scope}", snapshot.fingerprint)
 
 
 def render_for_packet(snapshot: PrefetchSnapshot, *, max_chars: int = 1200) -> str:
     """Compact, bounded text summary of pre-fetched calendar + mail for the context packet."""
-    if not snapshot.available:
+    if not snapshot.available and not snapshot.errors:
         return ""
     lines: List[str] = []
+    if snapshot.errors:
+        # Never expose CLI error text, which may include private arguments or credentials.
+        lines.append("Some calendar or mail reads failed. Missing data is unknown, not an empty result.")
     if snapshot.today_events:
         lines.append("Today's calendar (pre-fetched):")
         for ev in snapshot.today_events[:8]:

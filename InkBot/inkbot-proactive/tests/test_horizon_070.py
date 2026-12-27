@@ -567,6 +567,64 @@ def test_prefetch_parsing_redaction_and_zero_token_radar_skip(tmp_path: Path):
         post_llm(user_message=turns.radar_prompt(), session_id="cr3", turn_id="tr3", assistant_response="SILENT")
 
 
+@pytest.mark.parametrize(("reply", "attempt"), [("", False), ("ALERTED", False), ("SILENT", True)])
+def test_radar_only_commits_confirmed_results(tmp_path, reply, attempt):
+    """Interrupted turns, unsupported claims and rejected alert attempts all need another look."""
+    root = tmp_path / "radar"
+    ctx = base._FakeCtx(root)
+    pkg.register(ctx)
+    st = ProactiveStore(data_dir=root, sync_hermes_config=False)
+    st.update_settings({"enabled": True, "cli_read_enabled": True, "live_radar_hours": 3,
+                        "scout_tools_enabled": True, "daily_message_budget": 3})
+    snap = prefetch.PrefetchSnapshot(sources_ok=("spark:emails",), fingerprint="pending")
+    pre, post = ctx.hooks["pre_llm_call"][0], ctx.hooks["post_llm_call"][0]
+    first = dict(user_message=turns.radar_prompt(), session_id="look1", turn_id="turn1", platform="cron")
+    second = dict(first, session_id="look2", turn_id="turn2")
+    with mock.patch.object(policy, "utc_now", lambda: NOW_UTC), mock.patch.object(prefetch, "collect", return_value=snap):
+        assert "SILENT background radar check" in pre(**first)["context"]
+        assert not prefetch.is_unchanged(st, snap)
+        if attempt:
+            assert ctx.hooks["pre_tool_call"][0](tool_name="proactive_radar_alert", args={},
+                                                 session_id="look1", turn_id="turn1") is None
+            result = json.loads(ctx.tools["proactive_radar_alert"]["handler"]({}, session_id="look1"))
+            assert not result["alerted"]
+        post(**first, assistant_response=reply)
+        assert st.list_checkins(limit=1)[0]["outcome"] == "failed"
+        assert not prefetch.is_unchanged(st, snap)
+        assert "SILENT background radar check" in pre(**second)["context"]
+        post(**second, assistant_response="SILENT")
+        assert prefetch.is_unchanged(st, snap)
+
+
+@pytest.mark.parametrize("calendar_ok", [False, True])
+def test_failed_reads_are_not_an_empty_inbox(tmp_path, calendar_ok):
+    st = ProactiveStore(data_dir=tmp_path / "partial", sync_hermes_config=False)
+    def read(prog, args, **kwargs):
+        if calendar_ok and "events" in args:
+            return {"ok": True, "output": "[]"}
+        return {"ok": False, "exit_code": 1, "stderr": "PRIVATE_DIAGNOSTIC"}
+
+    snap = prefetch.collect(
+        {"cli_read_enabled": True, "cli_read_programs": ["spark"]},
+        cli_runner=read, which_fn=lambda p: "/usr/bin/spark" if p == "spark" else None,
+        now_utc=NOW_UTC, now_local=NOW_UTC.astimezone(CHICAGO),
+    )
+    assert snap.available == calendar_ok and snap.errors
+    assert "PRIVATE_DIAGNOSTIC" not in str(snap)
+    st.set_meta("prefetch_hash:radar", "old")
+    prefetch.save_fingerprint(st, snap)
+    assert st.get_meta("prefetch_hash:radar") == "old"
+    st.set_meta("prefetch_hash:radar", snap.fingerprint)
+    assert not prefetch.is_unchanged(st, snap)
+    for slot in ("morning", "manual"):
+        pkt = packet.build(st, slot=slot, home=tmp_path, now_utc=NOW_UTC, prefetch_snapshot=snap)
+        words = packet.render_checkin_context(pkt, settings={"morning_all_clear": True}, deck_cards=False)
+        assert "requires an answer" in words
+        assert deck.ALL_CLEAR_LEAD not in words
+        assert "nothing scheduled or new" not in words
+        assert "PRIVATE_DIAGNOSTIC" not in words
+
+
 # ── 8. End-to-End Flight + Weather Horizon & Situational Alert ─────────────────
 
 def test_night_before_flight_horizon_and_situational_alert_lifecycle(tmp_path: Path):

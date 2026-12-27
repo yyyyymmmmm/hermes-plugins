@@ -1,4 +1,4 @@
-"""inkbot-proactive (0.1.1): Chief-of-Staff proactivity add-on for Hermes bots.
+"""inkbot-proactive: Chief-of-Staff proactivity add-on for Hermes bots.
 
 Off by default (``enabled: false``). While off:
 - ``pre_llm_call`` returns None (nothing added to chats)
@@ -471,6 +471,8 @@ def register(ctx) -> None:
                     if slot == "evening":
                         early_tom = prefetch.early_tomorrow_events(pf, checkin_time=checkin_time)
         except Exception as exc:
+            if pf is prefetch.EMPTY:
+                pf = prefetch.PrefetchSnapshot(errors=("read unavailable",))
             logger.debug("proactive prefetch in %s skipped: %s", slot, exc)
         h_triggers: List[watches.HorizonTrigger] = []
         try:
@@ -586,7 +588,7 @@ def register(ctx) -> None:
             if slot == "radar":
                 if pf.available and prefetch.is_unchanged(store, pf, scope="radar") and not h_triggers:
                     skip_reason = "Nothing changed since the last look"
-            elif not h_triggers and not early_tom and not _has_early_tomorrow_local_items(settings, now_utc, now_local):
+            elif not pf.errors and not h_triggers and not early_tom and not _has_early_tomorrow_local_items(settings, now_utc, now_local):
                 # Quiet-night skip when the pre-fetch confirmed tomorrow morning is clear, and
                 # [proactivity-080] also when there is no pre-fetch and nothing local is early tomorrow
                 # (the evening gate script usually skips that case before any model starts).
@@ -604,8 +606,6 @@ def register(ctx) -> None:
                 pass
             return {"context": f"{header}\nSkipped ({skip_reason}). Call NO tools and reply with exactly: SILENT"}
 
-        if slot == "radar" and pf.available:
-            prefetch.save_fingerprint(store, pf, scope="radar")
         turn_fence.open(
             turn_id=turn_id,
             session_id=sid,
@@ -624,15 +624,21 @@ def register(ctx) -> None:
             home=home,
             profile=profile,
             settings=settings,
-            prefetch_snapshot=pf if pf.available else None,
+            prefetch_snapshot=pf,
             horizon_triggers=h_triggers,
         )
         rendered_ctx = render(pkt, settings=settings, max_calls=8)
         try:
+            # Stage only a digest. A timeout must not make the next look skip unread changes.
+            summary = pkt.to_summary_dict()
+            if pf.errors:
+                summary["incomplete_reads"] = True
+            elif slot == "radar" and pf.available and pf.fingerprint:
+                summary["pending_digest"] = pf.fingerprint
             store.update_checkin_packet(
                 ck["id"],
                 packet_chars=len(rendered_ctx),
-                packet_summary=pkt.to_summary_dict(),
+                packet_summary=summary,
             )
         except Exception:
             pass
@@ -748,7 +754,7 @@ def register(ctx) -> None:
                 home=home,
                 profile=profile,
                 settings=settings,
-                prefetch_snapshot=pf if pf.available else None,
+                prefetch_snapshot=pf,
                 horizon_triggers=h_triggers,
             )
             rendered_ctx = packet.render_checkin_context(
@@ -874,14 +880,22 @@ def register(ctx) -> None:
                             pass
             elif closed.kind in ("radar", "evening") and closed.ref:
                 ck_row = store.get_checkin(closed.ref) if hasattr(store, "get_checkin") else None
-                alerted = closed.deck_calls > 0 or bool((ck_row or {}).get("card_ids"))
+                # pre_tool_call increments deck_calls before validation and delivery. Only
+                # _handle_radar_alert attaches an offer id after the chat accepts it.
+                alerted = bool((ck_row or {}).get("card_ids"))
+                summary = (ck_row or {}).get("packet") or {}
+                quiet = (not closed.deck_calls and reply_text in ("SILENT", checkin.SILENT)
+                         and not summary.get("incomplete_reads"))
+                look_outcome = "alerted" if alerted else "quiet" if quiet or closed.deny_all else "failed"
                 store.finish_checkin(
                     closed.ref,
-                    outcome="alerted" if alerted else "quiet",
+                    outcome=look_outcome,
                     tool_calls=closed.allowed_calls,
                     blocked_calls=closed.blocked_calls,
                 )
-                if not closed.deny_all:
+                if not closed.deny_all and look_outcome != "failed":
+                    if closed.kind == "radar" and summary.get("pending_digest"):
+                        store.set_meta("prefetch_hash:radar", summary["pending_digest"])
                     for wid, ms in closed.horizon_triggers:
                         try:
                             watches.mark_milestone_fired(store, wid, ms)

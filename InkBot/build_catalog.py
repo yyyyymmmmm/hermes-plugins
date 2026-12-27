@@ -2,6 +2,7 @@
 python3 -B build_catalog.py [--check]  (no network, no user profile access).
 """
 import argparse
+import suite_version
 import hashlib
 import json
 import re
@@ -69,7 +70,9 @@ def encode(data):
     return (json.dumps(data, sort_keys=True, ensure_ascii=False, indent=2) + "\n").encode()
 
 
-def build(root=ROOT, check=False):
+def build(root=ROOT, check=False, previous=None):
+    suite = (json.loads((root / "bundle.json").read_bytes())["version"]
+             if (root / "bundle.json").is_file() else None)
     path = root / "catalog.json"
     old = json.loads(path.read_bytes()) if path.exists() else {}
     pack = root / "inkbot-bridge/inkbot_pack"
@@ -97,14 +100,31 @@ def build(root=ROOT, check=False):
             return re.search(r"^" + key + r""":\s*["']?([a-z0-9.-]+)["']?\s*$""", text, re.M).group(1)
         if field("name") != slug:
             raise ValueError("Incorrect plugin name: " + slug)
+        # Metadata in the host, dashboard and published catalog must agree.
+        version = field("version")
+        if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
+            raise ValueError("Expected a stable plugin version: " + slug)
+        panel = json.loads((folder / "dashboard/manifest.json").read_bytes())
+        if panel.get("name") != slug or panel.get("version") != version:
+            raise ValueError("Dashboard name/version mismatch: " + slug)
+        if suite:
+            if version != suite or any((folder / key).read_bytes() != data
+                                       for key, data in suite_version.metadata(folder, suite)):
+                raise ValueError("Run build_catalog.py --sync with the prior catalog: " + slug)
         tree = files(folder, ("inkbot_pack/catalog.json",))
         if slug == "inkbot-bridge":
             tree["inkbot_pack/catalog.json"] = sha(bundled)
-        plugins[slug] = dict(version=field("version"), sha256=digest(tree))
+        plugins[slug] = dict(version=version, sha256=digest(tree))
+        if suite:
+            base = previous if previous is not None else old
+            prior = base.get("plugins", {}).get(slug)
+            plugins[slug]["changedIn"] = suite_version.required(folder, tree, prior, suite, digest, sha)
     # Single source of truth: per-item versions/hashes live only in the bundled
     # pack catalog; the root catalog carries plugin hashes and points at it.
     catalog = dict(schema=1, packVersion=manifest["version"], plugins=plugins,
                    pack_catalog="inkbot-bridge/inkbot_pack/catalog.json")
+    if suite:
+        catalog["suiteVersion"] = suite
     for p, data in ((pack / "catalog.json", bundled), (path, encode(catalog))):
         if p.exists() and p.read_bytes() == data:
             continue
@@ -119,7 +139,17 @@ def build(root=ROOT, check=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    result = build(check=parser.parse_args().check)
+    parser.add_argument("--sync", type=Path, metavar="PREVIOUS_RELEASE_CATALOG")
+    args = parser.parse_args()
+    if args.sync and args.check:
+        parser.error("--check cannot update files")
+    previous = None
+    if args.sync:
+        previous = json.loads(args.sync.read_bytes())
+        if not (ROOT / "bundle.json").exists() or previous.get("schema") != 1 or not set(PLUGINS).issubset(previous.get("plugins", {})):
+            raise ValueError("Missing bundle version or previous release")
+        suite_version.sync(ROOT, PLUGINS)
+    result = build(check=args.check, previous=previous)
     print("Pack", result["packVersion"], result["pack_catalog"])
     for key, row in result["plugins"].items():
         print(key, row["version"], row["sha256"][:12])

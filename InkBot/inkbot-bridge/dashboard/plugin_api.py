@@ -1576,3 +1576,60 @@ def grok_live_session(profile: str = ""):
         return grok_live.mint_session(profile)
     except grok_live.GrokLiveError as error:
         return JSONResponse(status_code=error.status_code, content={"ok": False, "detail": error.detail})
+
+
+# Owner-only suite maintenance. No local path, URL, archive or command is accepted from a client.
+_suite_spec = importlib.util.spec_from_file_location(
+    "inkbot_suite_updates", Path(__file__).parents[1] / "suite_updates.py")
+suite_updates = importlib.util.module_from_spec(_suite_spec)
+_suite_spec.loader.exec_module(suite_updates)
+
+
+def _suite_owner(request: Request, profile: str):
+    from hermes_cli.web_server import _require_token
+    from hermes_cli.web_server_cron import _cron_profile_home
+    from hermes_constants import get_default_hermes_root
+    _require_token(request)
+    # Dashboard administrative sessions only. Never admit service grants, a
+    # secondary host's forwarded identity, or an explicitly restricted session.
+    session = getattr(request.state, "session", None)
+    if (profile != "default" or getattr(request.state, "token_principal", None)
+            or getattr(request.state, "hosted_http_authenticated", False)
+            or getattr(session, "read_only", False)
+            or getattr(session, "role", "owner") not in ("owner", "admin")):
+        raise HTTPException(403, detail="请使用主管理账户。")
+    name, home = _cron_profile_home(profile)
+    root = get_default_hermes_root().resolve()
+    if (name != profile or Path(home).resolve() != root
+            or Path(__file__).resolve().parents[1] != root / "plugins" / "inkbot-bridge"):
+        raise HTTPException(403, detail="请在原主机管理扩展。")
+    return root
+
+
+def _suite_response(request, profile, body=None, cancel=False):
+    try:
+        home = _suite_owner(request, profile)
+        if body is None:
+            result = suite_updates.status(home, push.PLUGIN_VERSION)
+        else:
+            result = suite_updates.request_update(home, push.PLUGIN_VERSION, body, cancel=cancel)
+        return JSONResponse(content=result, headers={"Cache-Control": "private, no-store"})
+    except suite_updates.Refused as exc:
+        raise HTTPException(409, detail=str(exc)) from None
+    except (OSError, ValueError, ImportError, KeyError, TypeError):
+        raise HTTPException(503, detail="暂时无法更新。") from None
+
+
+@router.get("/suite/status")
+def suite_status(request: Request, profile: str):
+    return _suite_response(request, profile)
+
+
+@router.post("/suite/update")
+def suite_update(request: Request, profile: str, body: dict):
+    return _suite_response(request, profile, body)
+
+
+@router.post("/suite/cancel")
+def suite_cancel(request: Request, profile: str, body: dict):
+    return _suite_response(request, profile, body, cancel=True)

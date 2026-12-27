@@ -138,6 +138,7 @@
     silent: { label: "Nothing to say", dot: "hollow" },
     running: { label: "Running now", dot: "pulse" },
     timed_out: { label: "Did not finish", dot: "hollow" },
+    failed: { label: "Check incomplete", dot: "orange" },
   };
 
   const DECK_ICONS = {

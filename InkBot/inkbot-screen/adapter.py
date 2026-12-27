@@ -13,14 +13,24 @@ screen-backend hook). Patches apply only on macOS.
 """
 from __future__ import annotations
 
+import ast
 import importlib
 import inspect
+import json
 import logging
 import sys
+import textwrap
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 log = logging.getLogger("inkbot-screen")
+
+# Snapshot at adapter import. The dashboard can reload the API after a package
+# update while the running process still owns the previous adapter.
+try:
+    LOADED_VERSION = json.loads((Path(__file__).parent / "dashboard/manifest.json").read_bytes())["version"]
+except (OSError, ValueError, KeyError, TypeError):
+    LOADED_VERSION = None
 
 P = inspect.Parameter
 # name → [(parameter, kind, default)]: the pinned signatures this adapter replaces.
@@ -113,9 +123,55 @@ def _signature_matches(fn, pinned: list[tuple[str, Any, Any]]) -> bool:
                for p in params if p.name not in pinned_names)
 
 
+def _body(source: str) -> list[ast.stmt]:
+    """The executable body, ignoring formatting, comments and the leading docstring."""
+    node = ast.parse(textwrap.dedent(source)).body[0]
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.decorator_list:
+        raise ValueError("unsupported display implementation")
+    return node.body[1:] if ast.get_docstring(node) is not None else node.body
+
+
+def _scoped_socket_route(module, opener_source: str) -> bool:
+    """Recent Hermes offloads sandbox discovery under the ticket's profile scope.
+
+    The Mac backend makes sandbox_screen_running false. Only accept the known
+    path that returns None in that case and immediately dials the private socket.
+    Match executable syntax so comments or dead branches cannot satisfy the check.
+    """
+    dial = getattr(module, "_dial_sandbox", None)
+    try:
+        if not inspect.isfunction(dial) or inspect.iscoroutinefunction(dial):
+            return False
+        params = [(p.name, p.kind, p.default) for p in inspect.signature(dial).parameters.values()]
+        if params != [("profile_home", P.POSITIONAL_OR_KEYWORD, P.empty)]:
+            return False
+        scoped = _body(inspect.getsource(dial))
+        opening = _body(opener_source)
+        def matches(nodes: list[ast.stmt], expected: str) -> bool:
+            model = ast.parse(textwrap.dedent(expected))
+            return ast.dump(ast.Module(body=nodes, type_ignores=[])) == ast.dump(model)
+
+        return matches(scoped, """
+            from agent.runtime_scope import bind_profile_scope
+            from bots.desktop import runtime as _bd_runtime
+            with bind_profile_scope(profile_home, hydrate_secrets=False):
+                return _bd_runtime.open_rfb_stream() if _bd_runtime.sandbox_screen_running() else None
+        """) and matches(opening[:2], """
+            relay = await asyncio.to_thread(_dial_sandbox, profile_home)
+            if relay is None:
+                sock = profile_home / "bot-desktop" / "rfb.sock"
+                if not sock.exists():
+                    raise OSError("rfb.sock missing")
+                reader, writer = await asyncio.open_unix_connection(str(sock))
+                return reader, writer, None
+        """)
+    except (IndexError, SyntaxError, TypeError, ValueError, OSError):
+        return False
+
+
 def _router_socket_problem(module, text: str) -> Optional[str]:
-    """Both known router layouts must dial the ticket's profile-specific socket."""
-    if 'Path(info["hermes_home"]) / "bot-desktop" / "rfb.sock"' in text:
+    """Each known router layout must dial the ticket's profile-specific socket."""
+    if not hasattr(module, "_open_rfb") and 'Path(info["hermes_home"]) / "bot-desktop" / "rfb.sock"' in text:
         return None
     bridge = getattr(module, "_bridge", None)
     opener = getattr(module, "_open_rfb", None)
@@ -129,6 +185,10 @@ def _router_socket_problem(module, text: str) -> Optional[str]:
     if not all(needle in bridge_source for needle in (
         'profile_home = str(info["hermes_home"])', 'await _open_rfb(Path(profile_home))')):
         return "display._bridge no longer opens the ticket's profile socket"
+    if hasattr(module, "_dial_sandbox") or "_dial_sandbox" in opener_source:
+        if not inspect.iscoroutinefunction(opener) or not _scoped_socket_route(module, opener_source):
+            return "display._dial_sandbox or its profile socket route changed"
+        return None
     if not all(needle in opener_source for needle in (
         'sock = profile_home / "bot-desktop" / "rfb.sock"',
         'await asyncio.open_unix_connection(str(sock))',

@@ -877,20 +877,47 @@ class ProactiveStore:
             ):
                 return _expire_pause(dict(cached[2]))
 
-        merged = dict(DEFAULT_SETTINGS)
-        db_vals: Dict[str, Any] = {}
-        unmirrored: set[str] = set()
+        rows = []
         with _lock_for(self.db_path):
             conn = self._connect(create=False)
             if conn is not None:
                 with closing(conn):
-                    for row in conn.execute("SELECT key, value_json, mirrored FROM settings").fetchall():
-                        try:
-                            db_vals[row["key"]] = json.loads(row["value_json"])
-                        except ValueError:
-                            continue
-                        if not int(row["mirrored"] or 0):
-                            unmirrored.add(row["key"])
+                    rows = conn.execute("SELECT key, value_json, mirrored FROM settings").fetchall()
+        merged = self._effective_settings(rows)
+        with self._settings_cache_lock:
+            self._settings_cache = (self._db_stat_key(), time.monotonic(), dict(merged))
+        return _expire_pause(merged)
+
+    def health_enabled(self) -> bool:
+        """A version check never creates or migrates a profile database.
+
+        Use the same config precedence as get_settings, without confusing
+        an unreadable or locked store with a user disabling reminders.
+        """
+        rows = []
+        path = self.db_path
+        if path.exists():
+            with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=0.25)) as conn:
+                conn.row_factory = sqlite3.Row
+                rows = conn.execute("SELECT key, value_json, mirrored FROM settings WHERE key='enabled'").fetchall()
+        enabled = self._effective_settings(rows, strict=True)["enabled"]
+        if not isinstance(enabled, bool):
+            raise ValueError("Invalid enabled setting")
+        return enabled
+
+    def _effective_settings(self, rows: Iterable[sqlite3.Row], *, strict: bool = False) -> Dict[str, Any]:
+        merged = dict(DEFAULT_SETTINGS)
+        db_vals: Dict[str, Any] = {}
+        unmirrored: set[str] = set()
+        for row in rows:
+            try:
+                db_vals[row["key"]] = json.loads(row["value_json"])
+            except ValueError:
+                if strict:
+                    raise
+                continue
+            if not int(row["mirrored"] or 0):
+                unmirrored.add(row["key"])
 
         chosen = set()
         for k, v in db_vals.items():
@@ -915,9 +942,7 @@ class ProactiveStore:
         # That still holds until they pick a place themselves.
         if "finds_go_to" not in chosen and merged.get("ideas_inbox") is False:
             merged["finds_go_to"] = "page"
-        with self._settings_cache_lock:
-            self._settings_cache = (self._db_stat_key(), time.monotonic(), dict(merged))
-        return _expire_pause(merged)
+        return merged
 
     def is_enabled(self) -> bool:
         try:

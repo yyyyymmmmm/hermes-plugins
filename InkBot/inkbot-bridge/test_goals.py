@@ -4,6 +4,7 @@ import importlib.util
 import sqlite3
 import sys
 import time
+import json
 from pathlib import Path
 
 import pytest
@@ -275,7 +276,7 @@ def test_status_says_goals():
 
 
 def test_the_version_is_this_release():
-    assert push.PLUGIN_VERSION == "0.1.7"
+    assert push.PLUGIN_VERSION == json.loads((Path(__file__).parent / "dashboard" / "manifest.json").read_bytes())["version"]
 
 
 # ---------------------------------------------------------------------------

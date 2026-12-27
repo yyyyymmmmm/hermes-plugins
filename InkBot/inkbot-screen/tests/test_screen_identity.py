@@ -25,7 +25,9 @@ class ScreenIdentityTests(unittest.TestCase):
         self.assertEqual(info["CFBundleDisplayName"], "InkBot-Screen")
         self.assertEqual(info["CFBundleIdentifier"], helper.BUNDLE_ID)
         self.assertEqual(info["CFBundleExecutable"], helper.EXECUTABLE)
-        self.assertEqual(info["CFBundleShortVersionString"], manifest["version"])
+        # A signed Mac helper and a gateway package have independent releases.
+        self.assertRegex(info["CFBundleShortVersionString"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(plugin.load("adapter").LOADED_VERSION, manifest["version"])
 
     def test_no_migration_or_unsigned_enable(self):
         helper = plugin.load("helper")
