@@ -10,7 +10,9 @@ from build_catalog import build, ROOT
 START = """#!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-exec /usr/bin/env -i HOME="$PWD" HERMES_HOME="$PWD/.hermes" PATH="/Applications/Hermes Agent.app/Contents/Resources/agent-payload/bin:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin" LANG=en_US.UTF-8 hermes chat
+root="$PWD"
+cd "$root/.hermes/workspace"
+exec /usr/bin/env -i HOME="$root" HERMES_HOME="$root/.hermes" PATH="/Applications/Hermes Agent.app/Contents/Resources/agent-payload/bin:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin" LANG=en_US.UTF-8 hermes chat
 """
 
 
