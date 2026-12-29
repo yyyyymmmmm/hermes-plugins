@@ -11,7 +11,7 @@ import re
 # The model decides whether a tool is needed. A previous turn's note cannot
 # cover a new follow-up, and utterance length does not predict tool use.
 _OPENING = "无需工具直接答。首次调用前用用户语言说清第一步，用户可见（可用 commentary），同一轮执行。"
-_PLAN = ("三项以上独立工作先用 todo_list 列计划，追加合并。每项核实即调用它勾选并标下一项进行中。"
+_PLAN = ("三项以上独立工作用 todo_list 列短计划。同一目标更新原项，细节不追加。核实即勾选推进。"
          "失败不勾，不转个人待办。")
 _LIMITS = "遵守静默及审批，不泄露内部推理。"
 NOTE = f"[{_OPENING}{_PLAN}{_LIMITS}]"
@@ -37,7 +37,7 @@ _EXECUTION = re.compile(
 _EXECUTION_NOTE = (
     "[实际执行多项工作时，先直接调用 todo_list，第一项 in_progress，其余 pending。"
     "每次只勾一项，按原 id 用 merge=true 同时推进下一项，先更新再继续执行。"
-    "不要等到最后一次勾完。追加工作保留已完成项。只需解释或画图时直接回答。]"
+    "按交付目标列，通常3至7项。保留未解决事项，同一目标的调整、重试和验证更新原项，只有独立新目标才追加。只需解释或画图时直接回答。]"
 )
 _RESUME_NOTE = (
     "[若继续原任务，先沿用未完清单，按原 id 用 merge=true 更新。"

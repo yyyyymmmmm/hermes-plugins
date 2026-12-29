@@ -78,7 +78,7 @@ def test_plan_and_delivery_use_host_todos_without_making_personal_tasks():
     note = hint("让多个智能体分工检查、修复、导出并核实报告")
     assert note.count(progress.NOTE) == 1
     assert "todo_list" in note and "三项以上独立工作" in note
-    assert "追加合并" in note and "每项核实即调用它勾选并标下一项进行中" in note
+    assert "同一目标更新原项，细节不追加" in note and "核实即勾选推进" in note
     assert "失败不勾" in note and "不转个人待办" in note
     assert "主助手统一核实" in note and "附件可用性" in note and "未验证" in note
     assert "chart " not in note and "mermaid" not in note
