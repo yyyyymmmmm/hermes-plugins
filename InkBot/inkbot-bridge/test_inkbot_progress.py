@@ -8,6 +8,14 @@ def hint(message="查查最近更新了哪些文件", **kw):
     return progress.context_for(**args)
 
 
+def test_opening_precedes_plan_and_new_work_resets_finished_plan():
+    note = hint('分步骤排查，修改，测试')
+    assert note.index('用户可见') < note.index('todo_list')
+    assert '先直接调用' not in note and '说明后' in note
+    assert '旧计划全完' in note and 'merge=false' in note
+    assert '未完' in note and 'merge=true' in note
+
+
 def test_interactive_only():
     for platform in ("desktop", "tui", "cli"):
         assert hint(platform=platform) == progress.NOTE

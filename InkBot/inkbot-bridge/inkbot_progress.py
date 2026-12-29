@@ -10,10 +10,10 @@ import re
 # Hermes runs pre_llm_call once per user turn, before entering its tool loop.
 # The model decides whether a tool is needed. A previous turn's note cannot
 # cover a new follow-up, and utterance length does not predict tool use.
-_OPENING = "无需工具直接答。首次调用前用用户语言说清第一步，用户可见（可用 commentary），同一轮执行。"
-_PLAN = ("三项以上独立工作用 todo_list 列短计划。同一目标更新原项，细节不追加。核实即勾选推进。"
-         "失败不勾，不转个人待办。")
-_LIMITS = "遵守静默及审批，不泄露内部推理。"
+_OPENING = "无需工具直接答。首次调用前说明目标（用户可见commentary）同一轮。"
+_PLAN = ("三项以上独立工作说明后列todo_list。旧计划全完用merge=false。"
+         "同一目标更新原项，细节不追加。核实即勾选推进。失败不勾，不转个人待办。")
+_LIMITS = "守静默、审批，不泄露内部推理。"
 NOTE = f"[{_OPENING}{_PLAN}{_LIMITS}]"
 _NO_PLAN = re.compile(
     r"(?:不需要|不用再|不要|别|不用|无需|不必)(?:再|先|给我|显示|创建|建立|列出|列|做|写|用|展示|执行|任务|本轮|\s){0,6}"
@@ -35,12 +35,12 @@ _EXECUTION = re.compile(
 # Use the native store. Never infer completion from a tool finishing or re-emit
 # the contents of an old task, attachment, or a user-authored checklist.
 _EXECUTION_NOTE = (
-    "[实际执行多项工作时，先直接调用 todo_list，第一项 in_progress，其余 pending。"
+    "[先发一句用户可见的开场说明，再列计划，最后执行。新计划第一项 in_progress，其余 pending。未完计划沿用原项。"
     "每次只勾一项，按原 id 用 merge=true 同时推进下一项，先更新再继续执行。"
     "按交付目标列，通常3至7项。保留未解决事项，同一目标的调整、重试和验证更新原项，只有独立新目标才追加。只需解释或画图时直接回答。]"
 )
 _RESUME_NOTE = (
-    "[若继续原任务，先沿用未完清单，按原 id 用 merge=true 更新。"
+    "[开场说明后，若继续原任务，沿用未完清单，按原 id 用 merge=true 更新。"
     "已有工作变复杂且尚无清单，先列剩余步骤，不补造进度。]"
 )
 

@@ -4,7 +4,7 @@
   "plugins": {
     "inkbot-bridge": {
       "changedIn": "0.1.16",
-      "sha256": "c2fb9278130967b3077fc2dcf1b914aec710cde2ff31fc80b4a88aa0d428b33f",
+      "sha256": "daecbd3a7ac5ce0db57bb476c1aad0b009c0e70ce05878128ec58b7cca4fbbeb",
       "version": "0.1.16"
     },
     "inkbot-browser": {
