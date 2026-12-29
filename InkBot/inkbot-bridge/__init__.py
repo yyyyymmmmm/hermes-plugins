@@ -70,6 +70,7 @@ moves them into the person's Main vault on their tick (``move_private``), so the
 follow-up clarify calls), ignoring hidden <think> blocks so the person always knows what they're agreeing to.
 """
 import importlib.util
+from functools import lru_cache
 import logging
 import os
 import sys
@@ -412,7 +413,8 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
         user_message=user_message, conversation_history=conversation_history)
     if note:
         notes.append(note)
-    if served:
+    ask_hint, capture_hint = inkbot_progress.turn_options(user_message) if served else (False, False)
+    if served and ask_hint:
         try:
             note = ask_cards.context_for(data_dir=push.data_dir(), platform=platform, parent_session_id=parent_session_id,
                                          user_message=user_message, conversation_history=conversation_history)
@@ -442,14 +444,14 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
             log.debug("inkbot-bridge: alert-cards note skipped", exc_info=True)
     if served:
         # Store initializes the schema at construction and opens its own connection
-        # per operation. Share that initialization only within this turn/profile.
+        # per operation. Reuse only the schema-ready handle, never query results.
         try:
             store = _tasks_store()
         except Exception:
             log.debug("inkbot-bridge: task store unavailable", exc_info=True)
             return {"context": " ".join(notes)} if notes else None
         try:
-            note = tasks.context_for(store=store, profile=_profile(), platform=platform,
+            note = tasks.context_for(store=store, profile=_profile(), platform=platform, include_capture=capture_hint,
                                      parent_session_id=parent_session_id, user_message=user_message,
                                      conversation_history=conversation_history, session_id=str(session_id or ""))
             if note:
@@ -973,8 +975,22 @@ def _device_tools(ctx):
         log.warning("inkbot-bridge: device access tools not registered", exc_info=True)
 
 
+# Keep the schema check off the hot path. Store holds no rows or live connections.
+# A different profile, replacement database, or plugin reload starts cold.
+@lru_cache(maxsize=8)
+def _schema_ready(path, device, inode, birth):
+    return tasks.Store(path)
+
+
 def _tasks_store():
-    return tasks.Store(push.data_dir() / "tasks.db")
+    path = push.data_dir() / "tasks.db"
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return tasks.Store(path)
+    if not st.st_ino or not st.st_size:
+        return tasks.Store(path)
+    return _schema_ready(path, st.st_dev, st.st_ino, getattr(st, "st_birthtime_ns", 0))
 
 
 def _tasks_notify(task: dict, profile: str) -> None:

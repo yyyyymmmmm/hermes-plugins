@@ -1,5 +1,5 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "prompts": [
     "standing-context/SOUL.md",
     "standing-context/SYSTEM_PROMPT.md",
@@ -867,13 +867,13 @@
     "skills/inkbot-wide-research/SKILL.md": "18149923471c71fc0f30bfd0715c49e0101c8abab487d0972cc13c011a199188",
     "skills/inkbot-wide-research/references/capabilities.md": "f045dbc682748779be6961e9cb73617a7393f217426796478637b34d3e6422c9",
     "skills/inkbot-wide-research/references/places.md": "369b3c6db9a6643cd97fa056b80b433cc70e3bc34ccf1a520662f1be40198ee3",
-    "standing-context/AGENTS.md": "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6",
-    "standing-context/IDENTITY.md": "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195",
+    "standing-context/AGENTS.md": "788a70912a3783f92d2d008f3a8e4cd240954212b016011f8a7092fbc870ccf2",
+    "standing-context/IDENTITY.md": "a8eed5130d261fdb7d4fdaf4debeb8816a36ddbbcdb037da612d6f47d5956ca1",
     "standing-context/INBOX.md": "02e035b47503412c3c23b33995424b5795b98719248d52b76fb355addc20a546",
-    "standing-context/MEMORY.md": "927c9200e16527fc607c4cd7e7afb9f1c88940885e21141c0455f81b28668171",
-    "standing-context/SOUL.md": "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99",
-    "standing-context/SYSTEM_PROMPT.md": "020efb41f1fcb6e489e3db6776b275fcb38bfbeb27478a8da57db23759e3cbda",
-    "standing-context/deliverables/README.md": "dbf7c0b8bd0d81e8261eb709b4156e1a5bc2f501d024dd30dc668d497c91396c",
+    "standing-context/MEMORY.md": "bbc8113481e668eda7483cdc81a9baa60d9db3d3f90ed0f617ad260e0da9f2f2",
+    "standing-context/SOUL.md": "a61817ba4e91a6d62421aba662467e34f62b695963af746c5c51fe002cf387eb",
+    "standing-context/SYSTEM_PROMPT.md": "d2ba61c16e7c4f24d677e8645411c8068d50b1a05b431ab85e6f0b8ee5e73d08",
+    "standing-context/deliverables/README.md": "a677d61729e25ede97c7e8adcfb62820b4d3d082ccd94de32c9372c126febfa5",
     "standing-context/memory/people/INDEX.md": "b1bab1962d40a5d94e9159f7505383b109a49c7138778ee0d764f1cc88d2a4ab",
     "standing-context/memory/people/_template.md": "6c51dab17328e0e6d02eba8522713391832d5371febd66ed12f0d892ec050c83",
     "standing-context/memory/scenes/work.md": "2278953ce79d59675ac99011cd3c0f1b448eb3d2e5eaff7d372e11cb4fb091e8"

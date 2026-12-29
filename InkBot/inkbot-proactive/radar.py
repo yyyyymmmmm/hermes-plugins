@@ -435,10 +435,13 @@ def build_pre_llm_context(
 
     # The person is here, in the chat, so the next step belongs in the reply itself. (0.2.0 told
     # the bot to file it on a page instead, at about 100 tokens a turn.)
-    if in_turn and mode != "observe":
+    text = (user_message or "").strip()
+    quiet = (not text or re.fullmatch(r"(?:你好呀?|您好|早上好|晚安|谢谢你?|收到|嗨|停止|停下|算了|hi|hello|thanks?|stop)[!！。,.，？?~～\s]*", text, re.I)
+             or re.search(r"(?:只|仅)(?:给|要|输出|返回|回答|回复|评审|分析|讨论|需)|(?:不用|不要|无需|禁止|别)(?:使用|调用|用)?工具|静默|不要主动|不必跟进|\b(?:json only|no tools|review only|just the answer)\b", text, re.I))
+    if in_turn and mode != "observe" and not quiet:
         lines.append(
-            "If one obvious read-only check or draft would save the user a follow-up, do it now and say "
-            "what you found in your reply. Ask before anything that sends, books, pays or deletes."
+            "If helpful and in scope, make a read-only check or draft; say what you found in your reply. "
+            "Ask before sending, booking, paying or deleting."
         )
 
     if radar_on:

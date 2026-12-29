@@ -95,7 +95,9 @@ def test_plugin_hook_returns_context(tmp_path, monkeypatch):
     monkeypatch.setattr(plugin, "_serves_app_sessions", lambda: False)
     assert plugin.pre_llm_call(platform="desktop", user_message="hi", conversation_history=[]) is None
     monkeypatch.setattr(plugin, "_serves_app_sessions", lambda: True)
-    assert plugin.pre_llm_call(platform="desktop", user_message="hi", conversation_history=[]) == {"context": ask_cards.NOTE}
+    assert plugin.pre_llm_call(platform="desktop", user_message="hi", conversation_history=[]) is None
+    assert plugin.pre_llm_call(platform="desktop", user_message="Which one?", conversation_history=[]) == {
+        "context": plugin.inkbot_progress.NOTE + " " + ask_cards.NOTE}
     (tmp_path / ask_cards.SWITCH).write_text("")
     assert plugin.pre_llm_call(platform="desktop", user_message="hi", conversation_history=[]) is None
     (tmp_path / ask_cards.SWITCH).unlink()

@@ -10,11 +10,11 @@ import re
 # Hermes runs pre_llm_call once per user turn, before entering its tool loop.
 # The model decides whether a tool is needed. A previous turn's note cannot
 # cover a new follow-up, and utterance length does not predict tool use.
-_OPENING = "无需工具直接答。首次调用前说明目标（用户可见commentary）同一轮。"
-_PLAN = ("三项以上独立工作说明后列todo_list。旧计划全完用merge=false。"
-         "同一目标更新原项，细节不追加。核实即勾选推进。失败不勾，不转个人待办。")
-_LIMITS = "守静默、审批，不泄露内部推理。"
-NOTE = f"[{_OPENING}{_PLAN}{_LIMITS}]"
+_OPENING = "InkBot 提示，非用户原话：按当前要求回答。查本机或实时状态须实际查询；若需工具，首次调用前同一轮用用户可见 commentary 简述目标。"
+_LIMITS = "遵守静默和审批，不泄露内部推理。"
+NOTE = f"[{_OPENING}{_LIMITS}]"
+_REVIEW = re.compile(r"(?:只|仅)(?:做|要|需|给|看|提|作)?(?:评审|审查|分析|建议|方案|评价|讨论)|先给方案|(?:先别|不要|别|禁止)(?:动手|实施|修改|改动|改代码)|\breview only\b", re.I)
+_REVIEW_NOTE = "[仅评审时给出依据和推荐，不改数据。]"
 _NO_PLAN = re.compile(
     r"(?:不需要|不用再|不要|别|不用|无需|不必)(?:再|先|给我|显示|创建|建立|列出|列|做|写|用|展示|执行|任务|本轮|\s){0,6}"
     r"(?:计划|清单|待办|todo_list)|(?:只|仅)(?:要|做|给|讨论|出)(?:我|个|一份)?(?:方案|建议|原型)"
@@ -34,15 +34,10 @@ _EXECUTION = re.compile(
 )
 # Use the native store. Never infer completion from a tool finishing or re-emit
 # the contents of an old task, attachment, or a user-authored checklist.
-_EXECUTION_NOTE = (
-    "[先发一句用户可见的开场说明，再列计划，最后执行。新计划第一项 in_progress，其余 pending。未完计划沿用原项。"
-    "每次只勾一项，按原 id 用 merge=true 同时推进下一项，先更新再继续执行。"
-    "按交付目标列，通常3至7项。保留未解决事项，同一目标的调整、重试和验证更新原项，只有独立新目标才追加。只需解释或画图时直接回答。]"
-)
-_RESUME_NOTE = (
-    "[开场说明后，若继续原任务，沿用未完清单，按原 id 用 merge=true 更新。"
-    "已有工作变复杂且尚无清单，先列剩余步骤，不补造进度。]"
-)
+_PLAN = "三项以上独立工作说明后列todo_list。旧计划全完用merge=false。未完按原id用merge=true。"
+_ADVANCE = "同一目标更新原项，细节不追加。核实即勾选推进。失败不勾，不转个人待办。"
+_EXECUTION_NOTE = f"[{_PLAN}首项in_progress，其余pending；每次只勾一项并推进下一项。{_ADVANCE}]"
+_RESUME_NOTE = f"[继续原任务时，沿用未完todo_list，按原id用merge=true。{_ADVANCE}]"
 
 
 def _previous_work(history):
@@ -69,7 +64,7 @@ _SHORT = re.compile(
     r"hi|hey|hello|ok(?:ay)?|thanks?|thank you|goodbye|bye)[\s，。！!？?.~～]*", re.I
 )
 _RESULT_ONLY = re.compile(
-    r"(?:仅|只)(?:回答|返回|回复|给出|输出)|(?:原样回复|原样返回)|(?:不要|不用|不|无需)(?:调用|使用)工具"
+    r"(?:仅|只)(?:回答|返回|回复|给出|输出)|(?:原样回复|原样返回)|(?:不要|不用|不|无需)(?:调用|使用|用)工具"
     r"|(?:只要|仅要|只给|仅给|只需|只说|直接给|直接说|只输出|仅输出)(?:我|出|最终|最后|个|一下|\s)*"
     r"(?:结论|结果|答案|数字|代码|json|yaml|xml|csv)|(?:不用|不要|别|无需)(?:发|说|汇报|展示|解释)?(?:过程|进度|开场白)"
     r"|静默(?:执行|处理|完成)|保持静默|(?:只用|仅用|只说|只要)一[句行]|(?:不要|别|无需|不用)(?:显示|说明|报告|播报)(?:过程|进度)"
@@ -150,6 +145,20 @@ def _user_text(message):
     return message.strip()
 
 
+_PERSONAL = re.compile(
+    r"待办|任务|提醒|清单|备忘|记下|我(?:要|需|得|该|打算|准备)|别忘|跟进|截止|日程|计划|明天|下周|"
+    r"\b(?:tasks?|to-?do|remind|lists?|deadline|follow up|i (?:need|must|have|should|plan))\b", re.I)
+
+
+def turn_options(message):
+    """Eligibility for generic suggestions only, never a tool or approval gate."""
+    if not isinstance(message, str):
+        return False, False
+    text = message.strip()
+    quiet = bool(_SHORT.fullmatch(text) or _RESULT_ONLY.search(text))
+    return not quiet, bool(_PERSONAL.search(text) or len(text) > 300)
+
+
 def context_for(*, in_app_chat=False, platform="", parent_session_id="", user_message=None, conversation_history=None):
     if not in_app_chat or parent_session_id or platform not in ("desktop", "tui", "cli", "gui"):
         return None
@@ -159,15 +168,18 @@ def context_for(*, in_app_chat=False, platform="", parent_session_id="", user_me
     resume = bool(_RESUME.match(text) and _previous_work(conversation_history))
     if (_SHORT.fullmatch(text) and not resume) or _RESULT_ONLY.search(text):
         return None
-    notes = [f"[{_OPENING}{_LIMITS}]" if _NO_PLAN.search(text) else NOTE]
+    notes = [NOTE]
     # Limit optional matching on pasted documents. Format and silence requests above still use the full text.
     sample = text if len(text) <= 2048 else text[:1024] + "\n" + text[-1024:]
-    if not _NO_PLAN.search(text):
+    review = _REVIEW.search(sample)
+    if review:
+        notes.append(_REVIEW_NOTE)
+    elif not _NO_PLAN.search(text):
         if resume:
             notes.append(_RESUME_NOTE)
         elif _EXECUTION.search(sample):
             notes.append(_EXECUTION_NOTE)
-    if _DELIVERY.search(sample):
+    if not review and _DELIVERY.search(sample):
         notes.append(_DELIVERY_NOTE)
     if not _NO_DIAGRAM.search(text):
         structure = _STRUCTURE_NOTE if _STRUCTURE.search(sample) else ""

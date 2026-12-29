@@ -3,18 +3,20 @@
     "AGENTS.md": {
       "category": "prompt",
       "history": {
-        "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6": "0.1.0"
+        "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6": "0.1.0",
+        "788a70912a3783f92d2d008f3a8e4cd240954212b016011f8a7092fbc870ccf2": "0.1.2"
       },
-      "sha256": "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6",
-      "version": "0.1.0"
+      "sha256": "788a70912a3783f92d2d008f3a8e4cd240954212b016011f8a7092fbc870ccf2",
+      "version": "0.1.2"
     },
     "IDENTITY.md": {
       "category": "prompt",
       "history": {
-        "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195": "0.1.0"
+        "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195": "0.1.0",
+        "a8eed5130d261fdb7d4fdaf4debeb8816a36ddbbcdb037da612d6f47d5956ca1": "0.1.2"
       },
-      "sha256": "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195",
-      "version": "0.1.0"
+      "sha256": "a8eed5130d261fdb7d4fdaf4debeb8816a36ddbbcdb037da612d6f47d5956ca1",
+      "version": "0.1.2"
     },
     "INBOX.md": {
       "category": "memory",
@@ -27,35 +29,39 @@
     "MEMORY.md": {
       "category": "memory",
       "history": {
-        "927c9200e16527fc607c4cd7e7afb9f1c88940885e21141c0455f81b28668171": "0.1.0"
+        "927c9200e16527fc607c4cd7e7afb9f1c88940885e21141c0455f81b28668171": "0.1.0",
+        "bbc8113481e668eda7483cdc81a9baa60d9db3d3f90ed0f617ad260e0da9f2f2": "0.1.2"
       },
-      "sha256": "927c9200e16527fc607c4cd7e7afb9f1c88940885e21141c0455f81b28668171",
-      "version": "0.1.0"
+      "sha256": "bbc8113481e668eda7483cdc81a9baa60d9db3d3f90ed0f617ad260e0da9f2f2",
+      "version": "0.1.2"
     },
     "SOUL.md": {
       "category": "prompt",
       "history": {
         "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1": "0.1.0",
+        "a61817ba4e91a6d62421aba662467e34f62b695963af746c5c51fe002cf387eb": "0.1.2",
         "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99": "0.1.1"
       },
-      "sha256": "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99",
-      "version": "0.1.1"
+      "sha256": "a61817ba4e91a6d62421aba662467e34f62b695963af746c5c51fe002cf387eb",
+      "version": "0.1.2"
     },
     "SYSTEM_PROMPT.md": {
       "category": "prompt",
       "history": {
-        "020efb41f1fcb6e489e3db6776b275fcb38bfbeb27478a8da57db23759e3cbda": "0.1.0"
+        "020efb41f1fcb6e489e3db6776b275fcb38bfbeb27478a8da57db23759e3cbda": "0.1.0",
+        "d2ba61c16e7c4f24d677e8645411c8068d50b1a05b431ab85e6f0b8ee5e73d08": "0.1.2"
       },
-      "sha256": "020efb41f1fcb6e489e3db6776b275fcb38bfbeb27478a8da57db23759e3cbda",
-      "version": "0.1.0"
+      "sha256": "d2ba61c16e7c4f24d677e8645411c8068d50b1a05b431ab85e6f0b8ee5e73d08",
+      "version": "0.1.2"
     },
     "deliverables/README.md": {
       "category": "prompt",
       "history": {
+        "a677d61729e25ede97c7e8adcfb62820b4d3d082ccd94de32c9372c126febfa5": "0.1.2",
         "dbf7c0b8bd0d81e8261eb709b4156e1a5bc2f501d024dd30dc668d497c91396c": "0.1.0"
       },
-      "sha256": "dbf7c0b8bd0d81e8261eb709b4156e1a5bc2f501d024dd30dc668d497c91396c",
-      "version": "0.1.0"
+      "sha256": "a677d61729e25ede97c7e8adcfb62820b4d3d082ccd94de32c9372c126febfa5",
+      "version": "0.1.2"
     },
     "inkbot-apple-health": {
       "category": "skill",
@@ -306,6 +312,6 @@
       "version": "0.1.0"
     }
   },
-  "packVersion": "0.1.1",
+  "packVersion": "0.1.2",
   "schema": 1
 }

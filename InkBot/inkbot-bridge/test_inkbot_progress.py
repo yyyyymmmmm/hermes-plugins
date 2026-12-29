@@ -31,7 +31,7 @@ def test_interactive_only():
 
 def test_no_extra_round_or_hidden_reasoning():
     note = progress.NOTE
-    for phrase in ("无需工具直接答", "首次调用前", "用户可见", "commentary", "同一轮", "不泄露内部推理", "审批"):
+    for phrase in ("若需工具", "首次调用前", "用户可见", "commentary", "同一轮", "不泄露内部推理", "审批"):
         assert phrase in note
     assert len(note) <= 130
 

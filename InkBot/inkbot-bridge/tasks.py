@@ -2744,7 +2744,8 @@ def task_chat_line(task: dict, page: dict | None = None) -> str:
 
 
 def context_for(*, store: Store, profile: str, platform: str = "", parent_session_id: str = "",
-                user_message=None, conversation_history=None, session_id: str = "") -> str | None:
+                user_message=None, conversation_history=None, session_id: str = "",
+                include_capture: bool = True) -> str | None:
     """The note for this turn, or ``None``: only in a turn the person typed in an app chat (never a cron run, a
     hand-off or another bot's message), at most once while it's still in the last ``RESEND_AFTER`` messages, and
     only when there is something to say (open shared tasks, or a capture line that isn't "off"). A task's own chat
@@ -2772,7 +2773,7 @@ def context_for(*, store: Store, profile: str, platform: str = "", parent_sessio
     kept = [s["name"] for s in store.get_sections() if s.get("bot") == profile]
     if kept:
         lines.append(keeper_line(kept))
-    capture = _capture_line(settings.get("capture", "auto"))
+    capture = _capture_line(settings.get("capture", "auto")) if include_capture else ""
     if capture:
         lines.append(capture)
     if not lines:

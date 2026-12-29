@@ -20,6 +20,30 @@ _LOC.update({k: "workspace/" + k for k in {"IDENTITY.md", "deliverables/README.m
 _LOC.update(dict.fromkeys(_MEMORY, "memories/MEMORY.md"))
 TEMPLATE_IDS = frozenset(_LOC)
 _SYS = "SYSTEM_PROMPT.md"
+# Only exact standalone releases may be replaced. Pin hashes here rather than
+# letting a mutable catalog decide which user content is safe to discard.
+_LEGACY_FILES = {
+    "SOUL.md": {
+        "5ff7fc670af56b3dfabd95dcf6c7db219e128458a648e0074dc32f8f5cc8b7c1",  # 0.1.0
+        "d3ff7e815f5f245155ecc860ed5d6de492d5ddd560bf67691ea4bddcc01a4b99",  # 0.1.1
+    },
+    "AGENTS.md": {
+        "720dc7926da827766d6e7a6f2c4d407a35979c2a28144a497d4eebeaf8f03cf6",  # 0.1.0
+    },
+    "IDENTITY.md": {
+        "86cb5bb5ee67a330031c7f02884de7bd9df4afb78e9b4c9bb2b8802f061c1195",  # 0.1.0
+    },
+    "deliverables/README.md": {
+        "dbf7c0b8bd0d81e8261eb709b4156e1a5bc2f501d024dd30dc668d497c91396c",  # 0.1.0
+    },
+}
+_LEGACY_HEADINGS = {
+    "SOUL.md": "# 工作原则",
+    "AGENTS.md": "# 工作区协作约定",
+    "IDENTITY.md": "# 当前档案的智能体",
+    "deliverables/README.md": "# 交付物归档目录（deliverables/）",
+}
+
 # 0.1.0 was also distributed as unmarked text. Only replace an intact,
 # standalone copy. No fuzzy matching of user-owned instructions.
 _LEGACY_TITLE = "# InkBot 会话操作规范"
@@ -290,13 +314,13 @@ def _plan(home, profile, key, locale="zh"):
                     proposed = None
             else:
                 proposed = None
-        elif key == "SOUL.md" and _sha(current.rstrip("\n")) == (
-                "be451982759cff0da5998eb82ccc19d4f0a048f02653090bb684bf29abade1d7"):
+        elif key in _LEGACY_FILES and _sha(current.rstrip("\n") + "\n") in _LEGACY_FILES[key]:
             proposed = template
-            notes.append("已识别未修改的 0.1.0 工作原则，可升级并保留恢复副本。")
-        elif key == "SOUL.md" and current.startswith("# 工作原则\n") and template.strip() not in current:
+            notes.append("已识别完整旧版，可升级并保留恢复副本。")
+        elif (key in _LEGACY_HEADINGS and current.startswith(_LEGACY_HEADINGS[key] + "\n")
+              and template.strip() not in current):
             proposed = None
-            notes.append("已有自定义工作原则，已停用自动合并以免重复。请先对照差异。")
+            notes.append("已有自定义内容，已停用自动合并以免重复。请先对照差异。")
         elif template.strip() in current:
             proposed = current
         elif key == _SYS and _LEGACY_TITLE in current:

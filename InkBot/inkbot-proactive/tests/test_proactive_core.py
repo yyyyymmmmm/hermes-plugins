@@ -18,6 +18,15 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+def test_no_extra_work_on_social_or_restricted_turns():
+    def note(text):
+        return radar.build_pre_llm_context(settings={"enabled": True}, user_message=text,
+                                           open_loops=[], pending_offers=[])
+    for msg in ("你好！", "谢谢", "只给结果，查插件", "不要用工具", "只评审，不修改", "停止", "JSON only"):
+        assert note(msg) is None
+    assert 'read-only' in note("检查插件")
+
+
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
 PUSH_DIR = PLUGIN_DIR.parent / "inkbot-bridge"
 
@@ -1107,7 +1116,10 @@ def test_a_find_is_looked_into_and_said_in_the_bots_chat(tmp_path):
     ho = st.get_hand_off(m.ref)
     assert ho is not None and "read-only" in ho["context"].lower() and lease["id"] in ho["context"]
     assert "Looking into 2 urgent things you left open." in body
-    assert "1. Due soon: Send the signed lease back\n" in body and "Renew the parking permit" in body
+    # Equal deadlines: both entries must be numbered and present, either order.
+    numbered = re.findall(r"^([12])\. Due soon: (.+)$", body, re.M)
+    assert [n for n, _ in numbered] == ["1", "2"]
+    assert {title for _, title in numbered} == {"Send the signed lease back", "Renew the parking permit"}
     assert body.count("Mar 4") == 2 and "Why now" not in body
     told = chat.hand_off_text(
         [{"title": "Answer the landlord", "summary": "They are waiting on the lease.", "why": "They wrote twice.",

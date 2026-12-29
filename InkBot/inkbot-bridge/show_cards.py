@@ -79,7 +79,7 @@ def note(travel: bool, shopping: bool) -> str | None:
 # remain under the host's control. Never infer intent to purchase or book.
 _CARD_TOPIC = re.compile(
     r"航班|机票|机舱|舱位|航空公司|转机|直飞|酒店|旅馆|住宿|订房|房型|民宿|旅行|旅程|出行|行程|"
-    r"购物|下单|购买|买|价[格钱]|比价|多少钱|商品|产品|款式|型号|尺码|颜色|商品图|选购|货品|卡片|"
+    r"购物|下单|购买|买|价[格钱]|比价|多少钱|商品|产品(?!负责人|经理|设计|架构|需求|体验|定位|规划|方案|团队|开发|思维|文档|策略)|款式|型号|尺码|颜色|商品图|选购|货品|卡片|"
     r"预订|预定|其他选项|换一批|淘宝|京东|天猫|携程|飞猪|去哪儿|"
     r"\b(?:cards?|flights?|airfares?|tickets?|airlines?|cabins?|hotels?|rooms?|lodging|book(?:ing)?|"
     r"vacations?|travel|trips?|itinerar(?:y|ies)|prices?|products?|shopping|shop|buy|purchase|deals?|"
