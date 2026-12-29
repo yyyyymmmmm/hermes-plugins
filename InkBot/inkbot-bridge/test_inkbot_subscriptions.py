@@ -33,6 +33,9 @@ def login(slot, provider='anthropic', **override):
 
 class TestSubscriptions(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
+        # Session RPC normally runs inside the selected profile, even with no secrets.
+        from agent.secret_scope import set_secret_scope, reset_secret_scope
+        self.addCleanup(reset_secret_scope, set_secret_scope({}))
         self.a, self.b = login('one'), login('two')
         self.entries = [self.a, self.b]
         self.target = sub._identity('anthropic', self.b)
