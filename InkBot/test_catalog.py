@@ -74,6 +74,24 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             publication(current, "different.zip", "d" * 64, "a" * 40)
 
+    def test_routes_are_independent_of_the_strict_four_plugin_updater(self):
+        from release_bundle import compare, publication
+        from build_catalog import digest, files
+        current = build(check=True)
+        self.assertEqual(set(current["plugins"]), {"inkbot-bridge", "inkbot-browser", "inkbot-proactive", "inkbot-screen"})
+        row = current["optionalPlugins"]["inkbot-routes"]
+        self.assertEqual(row["sha256"], digest(files(ROOT / "inkbot-routes")))
+        legacy = dict(current)
+        del legacy["optionalPlugins"]
+        compare(legacy, current)
+        old = json.loads(json.dumps(current))
+        old["optionalPlugins"]["inkbot-routes"]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            compare(old, current)
+        archive = f'InkBot-Hermes-Plugins-{current["suiteVersion"]}.zip'
+        with self.assertRaises(ValueError):
+            publication(legacy, archive, "d" * 64)
+
     def test_release_rejects_drift_and_rollback(self):
         from release_bundle import compare, version
         old = build(check=True)
@@ -98,7 +116,7 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             previous = build(check=True)
-            for name in PLUGINS:
+            for name in (*PLUGINS, "inkbot-routes"):
                 shutil.copytree(ROOT / name, root / name)
             (root / "bundle.json").write_text('{"version":"23.0.0"}')
             (root / "inkbot-bridge" / "sample.py").write_text("pass")
@@ -106,6 +124,7 @@ class CatalogTests(unittest.TestCase):
             updated = build(root, previous=previous)
             self.assertEqual(updated, build(root, check=True, previous=previous))
             self.assertEqual(updated["suiteVersion"], "23.0.0")
+            self.assertEqual(updated["optionalPlugins"], previous["optionalPlugins"])
             for key, item in updated["plugins"].items():
                 self.assertEqual(item["version"], "23.0.0")
                 required = "23.0.0" if key == "inkbot-bridge" else previous["plugins"][key]["changedIn"]

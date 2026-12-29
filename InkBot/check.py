@@ -1,10 +1,12 @@
-"""Check the four packages in a disposable Hermes home, without enabling them."""
+"""Check the five packages in a disposable Hermes home, without enabling them."""
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+
+from build_catalog import build
 
 ROOT = Path(__file__).resolve().parent
 LABELS = {
@@ -16,6 +18,7 @@ LABELS = {
 
 
 def main():
+    catalog = build(check=True)
     cli = shutil.which("hermes")
     if not cli:
         raise SystemExit("Hermes CLI required")
@@ -30,7 +33,7 @@ def main():
         def run(*args):
             return subprocess.run([cli,"plugins", *args], cwd=temp, env=env,
                                   text=True, capture_output=True, timeout=120)
-        ids = LABELS
+        ids = {**LABELS, **dict.fromkeys(catalog["optionalPlugins"])}
         if {p.parent.name for p in ROOT.glob("*/plugin.yaml")} != set(ids):
             raise SystemExit("Unexpected plugin set")
         for slug in ids:
@@ -42,9 +45,17 @@ def main():
         ok = True
         for slug, label in ids.items():
             base = plugins / slug
-            manifest = json.loads((base / "dashboard/manifest.json").read_text())
+            manifest = (json.loads((base / "dashboard/manifest.json").read_text()) if label
+                        else catalog["optionalPlugins"][slug])
             rows = [row for row in found.stdout.splitlines() if slug in row]
-            matching = len(rows) == 1 and manifest["version"] in rows[0] and manifest["name"] == slug and manifest["label"] == label
+            matching = len(rows) == 1 and manifest["version"] in rows[0]
+            if label:
+                matching &= manifest["name"] == slug and manifest["label"] == label
+            else:
+                doctor = run("doctor", str(base), "--ci")
+                matching &= doctor.returncode == 0
+                if doctor.returncode:
+                    print(doctor.stdout, doctor.stderr)
             result = run("validate", "--json", str(base))
             if not result.stdout:
                 raise SystemExit(result.stderr)

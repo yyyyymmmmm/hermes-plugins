@@ -2,7 +2,7 @@
   "name": "inkbot-browser",
   "label": "浏览器",
   "description": "浏览器：让智能体开网页，你可以实时查看和接管。",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "icon": "Globe",
   "tab": {
     "hidden": true

@@ -1,0 +1,10 @@
+name: inkbot-routes
+version: '0.2.0'
+description: Discover Webapp origins and optionally offer a pinned LAN TLS route to authorized InkBot clients.
+author: InkBot
+config_schema:
+  lan_tls:
+    type: bool
+    default: false
+    label: Encrypted LAN route
+    description: Allow authorized clients to request a private HTTPS listener on this Webapp. Reload the plugin to apply.

@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parent
 PLUGINS = ("inkbot-bridge", "inkbot-browser", "inkbot-proactive", "inkbot-screen")
 
 
+# Kept outside plugins: older gateway updaters require exactly four entries.
+INDEPENDENT = ("inkbot-routes",)
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -92,8 +96,8 @@ def build(root=ROOT, check=False, previous=None):
                         and bundled_old.get("packVersion", old.get("packVersion")) != "0.1.0")
     kit = dict(schema=1, packVersion=manifest["version"], items=items)
     bundled = encode(kit)
-    plugins = {}
-    for slug in PLUGINS:
+    plugins, independent = {}, {}
+    for slug in (*PLUGINS, *INDEPENDENT) if suite else PLUGINS:
         folder = root / slug
         text = (folder / "plugin.yaml").read_text(encoding="utf8")
         def field(key):
@@ -104,6 +108,11 @@ def build(root=ROOT, check=False, previous=None):
         version = field("version")
         if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
             raise ValueError("Expected a stable plugin version: " + slug)
+        if slug in INDEPENDENT:
+            if not (folder / "__init__.py").is_file():
+                raise ValueError("Missing entry point: " + slug)
+            independent[slug] = dict(version=version, sha256=digest(files(folder)))
+            continue
         panel = json.loads((folder / "dashboard/manifest.json").read_bytes())
         if panel.get("name") != slug or panel.get("version") != version:
             raise ValueError("Dashboard name/version mismatch: " + slug)
@@ -125,6 +134,7 @@ def build(root=ROOT, check=False, previous=None):
                    pack_catalog="inkbot-bridge/inkbot_pack/catalog.json")
     if suite:
         catalog["suiteVersion"] = suite
+        catalog["optionalPlugins"] = independent
     for p, data in ((pack / "catalog.json", bundled), (path, encode(catalog))):
         if p.exists() and p.read_bytes() == data:
             continue
@@ -151,5 +161,5 @@ if __name__ == "__main__":
         suite_version.sync(ROOT, PLUGINS)
     result = build(check=args.check, previous=previous)
     print("Pack", result["packVersion"], result["pack_catalog"])
-    for key, row in result["plugins"].items():
+    for key, row in {**result["plugins"], **result.get("optionalPlugins", {})}.items():
         print(key, row["version"], row["sha256"][:12])

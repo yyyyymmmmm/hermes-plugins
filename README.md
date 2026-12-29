@@ -9,7 +9,8 @@
 | 目录 | 说明 | 状态 |
 |---|---|---|
 | [auto-titler/](./auto-titler/) | 按会话创建时间追加北京时间、保护手动标题 | 0.3.2.2 · 可选 |
-| [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，共享[套件版本](InkBot/bundle.json) | 已收录四个插件源码 |
+| [InkBot/](./InkBot/) | 手机互联 · 浏览器 · 主动提醒 · 屏幕共享，共享[套件版本](InkBot/bundle.json) | 四项统一版本 |
+| [InkBot/inkbot-routes/](InkBot/inkbot-routes/) | 线路发现与可选局域网 TLS | 0.2.0 · 独立版本 |
 | [macos-pipe-compat/](./macos-pipe-compat/) | macOS 终端管道兼容 | 0.1.0 · 可选 |
 | [codex-connection-reuse/](./codex-connection-reuse/) | Codex 空闲连接上限 30 秒 | 0.1.0 · 实验 |
 | [gateway-skills-fastpath/](./gateway-skills-fastpath/) | 云端技能目录前台等待上限 250 ms，仅 Hermes 1.0.8 | 0.1.0 · 实验 |

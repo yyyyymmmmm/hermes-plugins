@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 from suite_version import version
-from build_catalog import ROOT, PLUGINS, build, files
+from build_catalog import ROOT, PLUGINS, INDEPENDENT, build, files
 
 OPTIONAL = ("auto-titler", "codex-connection-reuse", "gateway-skills-fastpath", "macos-pipe-compat")
 
@@ -16,8 +16,12 @@ OPTIONAL = ("auto-titler", "codex-connection-reuse", "gateway-skills-fastpath", 
 def compare(old, current):
     if old["schema"] != current["schema"]:
         raise ValueError("Unsupported catalog migration")
-    for name in PLUGINS:
-        before, after = old["plugins"][name], current["plugins"][name]
+    for name in (*PLUGINS, *INDEPENDENT):
+        group = "plugins" if name in PLUGINS else "optionalPlugins"
+        after = current[group][name]
+        if group == "optionalPlugins" and name not in old.get(group, {}):
+            continue
+        before = old[group][name]
         left, right = version(before["version"]), version(after["version"])
         if right < left:
             raise ValueError("Plugin downgrade: " + name)
@@ -35,6 +39,12 @@ def publication(catalog, name, digest, commit=None):
             or not all(row["version"] == bundle for row in catalog["plugins"].values())
             or name != f"InkBot-Hermes-Plugins-{bundle}.zip" or not re.fullmatch("[0-9a-f]{64}", digest)):
         raise ValueError("Invalid release data")
+    if set(catalog.get("optionalPlugins", {})) != set(INDEPENDENT):
+        raise ValueError("Missing or unexpected independent plugin")
+    for row in catalog["optionalPlugins"].values():
+        version(row["version"])
+        if not re.fullmatch("[0-9a-f]{64}", row["sha256"]):
+            raise ValueError("Invalid independent plugin digest")
     doc = dict(catalog, tag="inkbot-plugins-v" + bundle, archive=name, sha256=digest)
     if commit is not None:
         if not re.fullmatch("[0-9a-f]{40}", commit):
