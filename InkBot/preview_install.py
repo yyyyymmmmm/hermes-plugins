@@ -42,9 +42,10 @@ def install(home, catalog):
     listing = subprocess.check_output(cli + ['list', '--user', '--enabled', '--plain'], cwd=home, text=True)
     if not any('inkbot-bridge' in line and catalog['suiteVersion'] in line for line in listing.splitlines()):
         raise RuntimeError('未确认已启用的手机互联版本')
-    start = home.parent / '开始聊天.command'
-    start.write_text(START)
-    start.chmod(0o700)
+    for label, effort in [('开始聊天', ''), ('快速问答', ' --reasoning low')]:
+        start = home.parent / (label + '.command')
+        start.write_text(START.rstrip() + effort + '\n')
+        start.chmod(0o700)
     print('已核对手机互联、两份模板和', len(tokens), '项推荐技能。')
 
 
