@@ -12,7 +12,10 @@ import pytest
 sys.path.insert(0, os.environ.get("HERMES_AGENT", os.path.expanduser("~/.hermes/hermes-agent")))
 
 import hermes_state_registry  # noqa: E402
-import tools.send_message_tool as smt  # noqa: E402
+try:
+    import gateway.outbound.send as smt
+except ModuleNotFoundError:
+    import tools.send_message_tool as smt
 from hermes_constants import get_default_hermes_root  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -268,7 +271,8 @@ def test_routes(client, bots):
     chat(profile_home("otto"), "s-route", chat_id="-100900", name="Route club")
     status = client.get("/api/plugins/inkbot-bridge/status").json()
     assert status["replyBack"] is True
-    assert tuple(map(int, status["pluginVersion"].split("."))) >= (0, 9, 4)
+    import yaml
+    assert status["pluginVersion"] == yaml.safe_load((HERE / "plugin.yaml").read_text())["version"]
     info = client.get("/api/plugins/inkbot-bridge/outside/otto/s-route")
     assert info.status_code == 200 and info.json()["name"] == "Route club"
     sent = client.post("/api/plugins/inkbot-bridge/outside/otto/s-route/answer")

@@ -62,14 +62,23 @@ def portal() -> str:
     return (value or DEFAULT_PORTAL).rstrip("/")
 
 
+def _labels():
+    try:
+        from session_rules import legacy_local
+        return legacy_local, "login_label"
+    except ImportError:
+        import hermes_state_mutation_binding
+        return hermes_state_mutation_binding, "_login_label"
+
+
 def install() -> str:
     """Wrap ``_login_label`` once per process. Returns "installed", "not needed" or "absent"."""
     try:
-        import hermes_state_mutation_binding as binding
+        labels, name = _labels()
         from gateway.session_identity import authenticated_subject, parse_authenticated_subject
     except Exception:
         return "absent"
-    original = getattr(binding, "_login_label", None)
+    original = getattr(labels, name, None)
     if not callable(original):
         return "absent"
     if getattr(original, MARK, False):
@@ -96,7 +105,7 @@ def install() -> str:
     _login_label.__doc__ = original.__doc__
     _login_label.__wrapped__ = original
     setattr(_login_label, MARK, True)
-    binding._login_label = _login_label
+    setattr(labels, name, _login_label)
     return "installed"
 
 
@@ -126,40 +135,49 @@ def install_password_chats() -> str:
         return "off"
     try:
         import json
-        import hermes_state_mutation_binding as binding
-        from hermes_state_runtime import RuntimeStoreError
+        labels, name = _labels()
+        if name == "login_label":
+            from persistence.sqlite.authority import _binding_history as binding
+            from persistence.core.errors import AuthorityRefusal as RuntimeStoreError
+        else:
+            import hermes_state_mutation_binding as binding
+            from hermes_state_runtime import RuntimeStoreError
     except Exception:
         return "absent"
     original = getattr(binding, "authorize_history", None)
     sources = getattr(binding, "_history_sources", None)
+    history_row = getattr(binding, "_history_row", None)
     prefix = getattr(binding, "BINDING_PREFIX", None)
-    if not callable(original) or not callable(sources) or not callable(getattr(binding, "_login_label", None)) \
+    if not callable(original) or not (callable(sources) or callable(history_row)) or not callable(getattr(labels, name, None)) \
             or not isinstance(prefix, str):
         return "absent"
     if getattr(original, PASSWORD_MARK, False):
         return "installed"
 
-    def handed_over(conn, actor, session_id) -> bool:
+    def handed_over(conn, actor, session_id, rule) -> bool:
         row = conn.execute("SELECT * FROM sessions WHERE id=?", (session_id,)).fetchone()
         if row is None:
             return False
         stamp = row["user_id"]
         if not isinstance(stamp, str) or not stamp.startswith(PASSWORD_PREFIX) or not stamp[len(PASSWORD_PREFIX):].strip():
             return False
-        if row["session_key"] or row["chat_id"] or row["origin_json"] or row["source"] not in sources():
+        if row["session_key"] or row["chat_id"] or row["origin_json"]:
+            return False
+        if not (history_row(row, rule) if history_row else row["source"] in sources()):
             return False
         if conn.execute("SELECT 1 FROM state_meta WHERE key=?", (prefix + session_id,)).fetchone() is not None:
             return False   # claimed already: Hermes's binding decides
-        if "session:create" not in actor.capabilities:
+        if not (actor.may_create if history_row else "session:create" in actor.capabilities):
             return False
         # Through the module, so a Nous login maps as install() taught it.
-        return binding._login_label(actor.subject) == owner
+        return getattr(labels, name)(actor.subject) == owner
 
-    def authorize_history(conn, actor, session_id, *, claim=False):
+    def authorize_history(conn, actor, session_id, *, claim=False, **kwargs):
+        rule = kwargs.get("owner")
         try:
-            return original(conn, actor, session_id, claim=claim)
+            return original(conn, actor, session_id, claim=claim, **kwargs)
         except RuntimeStoreError as refused:
-            if refused.reason != "permission_denied" or not handed_over(conn, actor, session_id):
+            if refused.reason != "permission_denied" or not handed_over(conn, actor, session_id, rule):
                 raise
         if claim:
             conn.execute("INSERT INTO state_meta(key,value) VALUES(?,?)", (
@@ -185,13 +203,19 @@ def install_desktop_opens() -> str:
     Returns "installed", "not needed" (Hermes already opens them) or "absent" (a reworked Hermes)."""
     host = host_subject()
     try:
-        import hermes_state_local_migration as migration
-        import hermes_state_mutation_binding as binding
-        from hermes_state_runtime import RuntimeStoreError
+        labels, name = _labels()
+        if name == "login_label":
+            migration = labels
+            from persistence.sqlite.authority import _local_migration as sqlite_migration
+            from persistence.core.errors import AuthorityRefusal as RuntimeStoreError
+        else:
+            import hermes_state_local_migration as migration
+            from hermes_state_runtime import RuntimeStoreError
+            sqlite_migration = None
     except Exception:
         return "absent"
     original = getattr(migration, "validate_legacy_row", None)
-    if host is None or not callable(original) or not callable(getattr(binding, "_login_label", None)):
+    if host is None or not callable(original) or not callable(getattr(labels, name, None)):
         return "absent"
     if getattr(original, DESKTOP_MARK, False):
         return "installed"
@@ -218,19 +242,22 @@ def install_desktop_opens() -> str:
             # A dashboard login's stamp only: never another computer user's ``uid:`` or a messaging account.
             return provider in LOGIN_PROVIDERS
         # Through the module, so a Nous login maps as install() taught it.
-        return binding._login_label(subject) == stamp
+        return getattr(labels, name)(subject) == stamp
 
-    def validate_legacy_row(db, row, *, subject=None):
+    def validate_legacy_row(db, row, *, subject=None, **kwargs):
         try:
-            return original(db, row, subject=subject)
+            return original(db, row, subject=subject, **kwargs)
         except RuntimeStoreError as refused:
             if refused.reason != "not_found" or not opener_may(row, subject):
                 raise
         # Hermes's own check once more without the stamp: anything else it refuses stays refused.
-        return original(db, {**row, "user_id": None}, subject=subject)
+        return original(db, {**row, "user_id": None}, subject=subject, **kwargs)
 
     validate_legacy_row.__doc__ = original.__doc__
     validate_legacy_row.__wrapped__ = original
     setattr(validate_legacy_row, DESKTOP_MARK, True)
+    # The SQLite adoption transaction also checks the row via a captured import.
+    if getattr(sqlite_migration, "validate_legacy_row", None) is original:
+        sqlite_migration.validate_legacy_row = validate_legacy_row
     migration.validate_legacy_row = validate_legacy_row
     return "installed"

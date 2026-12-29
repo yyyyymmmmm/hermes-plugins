@@ -97,6 +97,15 @@ def body_snippet(text) -> str:
 # Hermes's own pieces, under the bot's profile
 # ---------------------------------------------------------------------------
 
+def _xai_http():
+    try:
+        from hermes_cli.auth_xai import resolve_xai_http_credentials
+        from agent.client_lifecycle import xai_default_headers
+    except ImportError:
+        from tools.xai_http import resolve_xai_http_credentials, hermes_xai_default_headers as xai_default_headers
+    return resolve_xai_http_credentials, xai_default_headers
+
+
 def _scope(profile: str):
     from hermes_cli.web_server_profiles import _config_profile_scope
     return _config_profile_scope(profile)
@@ -106,6 +115,15 @@ def _config_section() -> dict:
     try:
         from hermes_cli.config import load_config
         config = load_config()
+        # New Hermes merges its own voice default (ara). Keep InkBot's eve
+        # unless the profile explicitly selected a voice, including ara.
+        try:
+            from hermes_cli.config import read_raw_config
+        except ImportError:
+            pass
+        else:
+            if "voice" not in section_of(read_raw_config()):
+                return {k: v for k, v in section_of(config).items() if k != "voice"}
     except Exception:
         config = {}
     return section_of(config if isinstance(config, dict) else {})
@@ -137,11 +155,18 @@ def _persona() -> str:
 def _fallback_bot_name() -> str:
     try:
         from hermes_constants import get_hermes_home
-        from tools.bot_mode_probe import _display_name, _profile_name
         home = get_hermes_home()
+        try:
+            from bots.roster_probe import _display_name, _profile_name
+        except ImportError:
+            from tools.bot_mode_probe import _display_name, _profile_name
+        else:
+            name = _profile_name(home)
+            return _display_name(name, home, {name}) or name
         name = _profile_name(home)
         return _display_name(name, home) or name
     except Exception:
+        log.debug("inkbot-bridge: bot name unavailable", exc_info=True)
         return "Assistant"  # never "Hermes" — this is the bot speaking, not the product
 
 
@@ -151,7 +176,7 @@ def status(profile: str = "") -> dict:
         section = _config_section()
         model, voice = model_of(section), voice_of(section)
         try:
-            from tools.xai_http import resolve_xai_http_credentials  # noqa: F401 — an older Hermes has no xAI calls
+            _xai_http()
         except Exception:
             return {"ok": True, "available": False, "auth": None, "model": model, "voice": voice,
                     "reason": "unsupported_hermes"}
@@ -216,7 +241,7 @@ def mint_session(profile: str = "") -> dict:
     blocking HTTP itself — callers (the route) must not run this on the event loop."""
     with _scope(profile):
         try:
-            from tools.xai_http import hermes_xai_default_headers, resolve_xai_http_credentials
+            resolve_xai_http_credentials, hermes_xai_default_headers = _xai_http()
         except Exception:
             raise GrokLiveError(503, "no_credentials") from None
 

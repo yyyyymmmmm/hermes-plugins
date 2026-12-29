@@ -35,13 +35,18 @@ def _depth() -> int:
 def install() -> str:
     """Wrap the list, its preview column and its read once per process. Returns "installed", "not needed" or "absent"."""
     try:
-        import hermes_state_sessions as sessions
-        from hermes_state import SessionDB
+        try:
+            from persistence.sqlite.conversation._store import sessions
+            from persistence.sqlite._holder import StoreHolder
+            lister, reader = sessions, StoreHolder
+        except ImportError:
+            import hermes_state_sessions as sessions
+            from hermes_state import SessionDB
+            lister = next((c for c in SessionDB.__mro__ if "list_sessions_rich" in vars(c)), None)
+            reader = next((c for c in SessionDB.__mro__ if "_read_all" in vars(c)), None)
     except Exception:
         return "absent"
     preview_sql = getattr(sessions, "_sql_preview_raw", None)
-    lister = next((c for c in SessionDB.__mro__ if "list_sessions_rich" in vars(c)), None)
-    reader = next((c for c in SessionDB.__mro__ if "_read_all" in vars(c)), None)
     if not callable(preview_sql) or lister is None or reader is None:
         return "absent"
     listing, read_all = vars(lister)["list_sessions_rich"], vars(reader)["_read_all"]

@@ -209,7 +209,10 @@ def _read_messages(session_id: str) -> list:
 def _platform(chat: dict):
     """``(platform, pconfig)`` for this bot, or a ReplyError naming what's missing."""
     from gateway.config import load_gateway_config
-    from tools.send_message_tool import _resolve_platform_config, prepare_send_message_platforms
+    try:
+        from gateway.outbound.send import _resolve_platform_config, prepare_send_message_platforms
+    except ModuleNotFoundError:
+        from tools.send_message_tool import _resolve_platform_config, prepare_send_message_platforms
     prepare_send_message_platforms()
     platform, pconfig, _entry, error = _resolve_platform_config(chat["platform"], load_gateway_config())
     if error:
@@ -228,7 +231,10 @@ def _ready(chat: dict):
 
 
 def _deliver(chat: dict, text: str) -> dict:
-    from tools.send_message_tool import _authorize_relay_target, _send_to_platform
+    try:
+        from gateway.outbound.send import _authorize_relay_target, _send_to_platform
+    except ModuleNotFoundError:
+        from tools.send_message_tool import _authorize_relay_target, _send_to_platform
     platform, pconfig = _platform(chat)
     denial = _authorize_relay_target(chat["platform"], chat["chatId"], chat["threadId"],
                                      native_token=getattr(pconfig, "token", None))

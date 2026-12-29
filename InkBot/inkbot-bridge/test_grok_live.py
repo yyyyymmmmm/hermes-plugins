@@ -13,7 +13,13 @@ import pytest
 sys.path.insert(0, os.environ.get("HERMES_AGENT", os.path.expanduser("~/.hermes/hermes-agent")))
 
 import httpx  # noqa: E402
-import tools.xai_http as xai_http  # noqa: E402
+try:
+    import hermes_cli.auth_xai as xai_http
+    import agent.client_lifecycle as headers_module
+    HEADERS = "xai_default_headers"
+except ImportError:
+    import tools.xai_http as xai_http
+    headers_module, HEADERS = xai_http, "hermes_xai_default_headers"
 from hermes_constants import get_default_hermes_root  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -155,6 +161,7 @@ def test_status_unsupported_hermes_when_xai_http_is_missing(monkeypatch):
     home = profile_home("grok-status-old")
     (home / "config.yaml").write_text("voice:\n  grok_live:\n    model: grok-old\n")
     monkeypatch.setitem(sys.modules, "tools.xai_http", None)
+    monkeypatch.setitem(sys.modules, "hermes_cli.auth_xai", None)
     assert grok_live.status("grok-status-old") == {
         "ok": True, "available": False, "auth": None, "model": "grok-old",
         "voice": grok_live.DEFAULT_VOICE, "reason": "unsupported_hermes"}
@@ -166,7 +173,16 @@ def test_status_unsupported_hermes_when_xai_http_is_missing(monkeypatch):
 
 def test_persona_falls_back_without_naming_hermes_when_voice_live_is_missing(monkeypatch):
     (profile_home("grok-persona-fallback") / "config.yaml").write_text("model: x\n")
-    monkeypatch.setitem(sys.modules, "tools.voice_live", None)
+    # A None entry crashes Hermes's package-move scanner on unrelated imports.
+    import builtins
+    original = builtins.__import__
+
+    def without_voice(name, *args, **kwargs):
+        if name in ("tools.voice_live", "speech.voice.live"):
+            raise ModuleNotFoundError(name)
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_voice)
     with grok_live._scope("grok-persona-fallback"):
         persona = grok_live._persona()
     assert "grok-persona-fallback" in persona
@@ -183,7 +199,7 @@ def test_mint_session_success_with_a_subscription_token(monkeypatch):
         "voice:\n  grok_live:\n    model: grok-voice-latest\n    voice: eve\n    instructions: Be brief.\n")
     monkeypatch.setattr(xai_http, "resolve_xai_http_credentials",
                         lambda **kw: {"provider": "xai-oauth", "api_key": "tok-1", "base_url": "https://api.x.ai/v1"})
-    monkeypatch.setattr(xai_http, "hermes_xai_default_headers", lambda: {"User-Agent": "Hermes-Agent/test"})
+    monkeypatch.setattr(headers_module, HEADERS, lambda: {"User-Agent": "Hermes-Agent/test"})
     posted = []
 
     def fake_post(url, headers=None, json=None, timeout=None):
@@ -224,7 +240,7 @@ def test_mint_session_retries_once_after_401_with_a_refreshed_oauth_token(monkey
             return {"provider": "xai-oauth", "api_key": "tok-2", "base_url": "https://api.x.ai/v1"}
         return {"provider": "xai-oauth", "api_key": "tok-1", "base_url": "https://api.x.ai/v1"}
     monkeypatch.setattr(xai_http, "resolve_xai_http_credentials", resolver)
-    monkeypatch.setattr(xai_http, "hermes_xai_default_headers", lambda: {})
+    monkeypatch.setattr(headers_module, HEADERS, lambda: {})
     responses = [FakeResponse(401, text="unauthorized"), FakeResponse(200, {"value": "secret-2", "expires_at": 111})]
     bearers = []
 
@@ -251,7 +267,7 @@ def test_mint_session_never_falls_back_to_an_api_key_when_the_subscription_is_re
             return {"provider": "xai-oauth", "api_key": "tok-2", "base_url": "https://api.x.ai/v1"}
         return {"provider": "xai-oauth", "api_key": "tok-1", "base_url": "https://api.x.ai/v1"}
     monkeypatch.setattr(xai_http, "resolve_xai_http_credentials", resolver)
-    monkeypatch.setattr(xai_http, "hermes_xai_default_headers", lambda: {})
+    monkeypatch.setattr(headers_module, HEADERS, lambda: {})
     responses = [FakeResponse(401, text="a"), FakeResponse(403, text="subscription refused"),
                 FakeResponse(200, {"value": "secret-3", "expires_at": 222})]
     bearers = []
@@ -292,7 +308,7 @@ def test_mint_session_gives_up_when_the_api_key_fallback_is_the_same_token(monke
             return {"provider": "xai-oauth", "api_key": "tok-2", "base_url": "https://api.x.ai/v1"}
         return {"provider": "xai-oauth", "api_key": "tok-1", "base_url": "https://api.x.ai/v1"}
     monkeypatch.setattr(xai_http, "resolve_xai_http_credentials", resolver)
-    monkeypatch.setattr(xai_http, "hermes_xai_default_headers", lambda: {})
+    monkeypatch.setattr(headers_module, HEADERS, lambda: {})
     responses = [FakeResponse(401, text="a"), FakeResponse(403, text="still refused")]
     bearers = []
 
@@ -312,7 +328,7 @@ def test_mint_session_502_passes_xais_body_without_the_bearer(monkeypatch):
     (profile_home("grok-session-502") / "config.yaml").write_text("voice:\n  grok_live: {}\n")
     monkeypatch.setattr(xai_http, "resolve_xai_http_credentials",
                         lambda **kw: {"provider": "xai-oauth", "api_key": "sk-secret", "base_url": "https://api.x.ai/v1"})
-    monkeypatch.setattr(xai_http, "hermes_xai_default_headers", lambda: {})
+    monkeypatch.setattr(headers_module, HEADERS, lambda: {})
     monkeypatch.setattr(httpx, "post", lambda *a, **kw: FakeResponse(500, text="xAI exploded " + "z" * 400))
 
     with pytest.raises(grok_live.GrokLiveError) as error:
@@ -348,6 +364,7 @@ def test_mint_session_503_when_resolving_credentials_raises(monkeypatch):
 def test_mint_session_unsupported_hermes_when_xai_http_is_missing(monkeypatch):
     (profile_home("grok-session-old") / "config.yaml").write_text("model: x\n")
     monkeypatch.setitem(sys.modules, "tools.xai_http", None)
+    monkeypatch.setitem(sys.modules, "hermes_cli.auth_xai", None)
     with pytest.raises(grok_live.GrokLiveError) as error:
         grok_live.mint_session("grok-session-old")
     assert error.value.status_code == 503 and error.value.detail == "no_credentials"
@@ -359,7 +376,6 @@ def test_mint_session_unsupported_hermes_when_xai_http_is_missing(monkeypatch):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    pytest.importorskip("fastapi")
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     monkeypatch.setenv("INKBOT_PUSH_DATA_DIR", str(tmp_path / "data"))
@@ -408,7 +424,7 @@ def test_route_session_success_with_an_empty_body(client, monkeypatch):
     (profile_home("grok-route-ok") / "config.yaml").write_text("voice:\n  grok_live:\n    voice: nova\n")
     monkeypatch.setattr(xai_http, "resolve_xai_http_credentials",
                         lambda **kw: {"provider": "xai-oauth", "api_key": "tok", "base_url": "https://api.x.ai/v1"})
-    monkeypatch.setattr(xai_http, "hermes_xai_default_headers", lambda: {})
+    monkeypatch.setattr(headers_module, HEADERS, lambda: {})
     monkeypatch.setattr(httpx, "post", lambda *a, **kw: FakeResponse(200, {"value": "s", "expires_at": 1}))
     resp = client.post(f"{BASE}/voice/grok-live/session", params={"profile": "grok-route-ok"})
     assert resp.status_code == 200

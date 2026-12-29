@@ -43,6 +43,7 @@ provides_tools:
   - show_hotels
   - ask_to_act
   - notify_message
+provides_middleware: [llm_request]
 provides_hooks:
   - pre_approval_request
   - post_approval_response

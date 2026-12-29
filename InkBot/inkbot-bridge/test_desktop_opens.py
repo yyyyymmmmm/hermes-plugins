@@ -15,8 +15,14 @@ import pytest
 
 sys.path.insert(0, os.environ.get("HERMES_AGENT", os.path.expanduser("~/.hermes/hermes-agent")))
 
-import hermes_state_local_migration as migration  # noqa: E402
-import hermes_state_mutation_binding as binding  # noqa: E402
+try:
+    from session_rules import legacy_local as migration
+    from persistence.sqlite.authority import _local_migration as sqlite_migration
+    binding, LABEL = migration, "login_label"
+except ImportError:
+    import hermes_state_local_migration as migration
+    import hermes_state_mutation_binding as binding
+    LABEL = "_login_label"
 
 _spec = importlib.util.spec_from_file_location("own_chats_under_test", Path(__file__).with_name("own_chats.py"))
 own_chats = importlib.util.module_from_spec(_spec)
@@ -48,7 +54,10 @@ def stock_hermes(monkeypatch):
     """Every test starts from Hermes's own functions and gets them back afterwards."""
     monkeypatch.setattr(migration, "validate_legacy_row",
                         getattr(migration.validate_legacy_row, "__wrapped__", migration.validate_legacy_row))
-    monkeypatch.setattr(binding, "_login_label", getattr(binding._login_label, "__wrapped__", binding._login_label))
+    label = getattr(binding, LABEL)
+    monkeypatch.setattr(binding, LABEL, getattr(label, "__wrapped__", label))
+    if binding is migration:
+        monkeypatch.setattr(sqlite_migration, "validate_legacy_row", migration.validate_legacy_row)
     monkeypatch.delenv("HERMES_DASHBOARD_PORTAL_URL", raising=False)
     monkeypatch.setattr("hermes_cli.config.load_config", lambda: {})
 
@@ -64,8 +73,22 @@ async def _gateway(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setattr(run, "_load_gateway_config", lambda: {"platform_toolsets": {"gui": []}})
     store = SessionStore(tmp_path / "sessions", GatewayConfig())
-    db = store._db
+    if binding is migration:
+        from persistence.conversation.sessions import NewSession
+        from persistence.conversation.messages import NewMessage
+        db = store._scoped_persistence()
+        assert db.scope.hermes_home_key == str(tmp_path.resolve())
+        def get_session(sid):
+            return db.sessions.get(sid).as_session_row()
+    else:
+        db = store._db
+        get_session = db.get_session
     for sid, source, stamp in ROWS:
+        if binding is migration:
+            db.sessions.create(NewSession(session_id=sid, source=source, model="old-model", cwd=str(tmp_path), user_id=stamp))
+            db.messages.append(sid, NewMessage.from_live({"role": "user", "content": sid.upper()}))
+            db.sessions.end(sid, "session_switch")
+            continue
         db.create_session(sid, source=source, model="old-model", cwd=str(tmp_path), user_id=stamp)
         db.append_message(sid, role="user", content=sid.upper())
         db.end_session(sid, "session_switch")
@@ -84,15 +107,26 @@ async def _gateway(tmp_path, monkeypatch):
         return connection
 
     try:
-        yield SimpleNamespace(db=db, connect=connect)
+        yield SimpleNamespace(get_session=get_session, connect=connect)
     finally:
         for connection in connections:
             await connection.close()
+        if binding is migration:
+            store.close_all_db_handles()
+        else:
+            db.close()
 
 
 @pytest.fixture
 def gateway(tmp_path, monkeypatch):
-    """Runs a test's ``async def body(gw)`` against a fresh gateway: ``gateway(body)``."""
+    """Run the legacy multi-principal contract, before logins became host aliases."""
+    if binding is migration:
+        monkeypatch.setattr("gateway.owner_identity._BUNDLED_LOGINS", frozenset())
+        monkeypatch.setattr("hermes_cli.dashboard_auth.registry.list_session_entries", lambda: ())
+    return _runner(tmp_path, monkeypatch)
+
+
+def _runner(tmp_path, monkeypatch):
     def run(body):
         async def main():
             async with _gateway(tmp_path, monkeypatch) as gw:
@@ -125,6 +159,18 @@ def test_stock_hermes_refuses_the_desktop_the_apps_chats(gateway):
     gateway(body)
 
 
+def test_desktop_opens_with_native_owner_rules(tmp_path, monkeypatch):
+    """Also exercise the running Hermes's unmodified provider registry and owner rule."""
+    async def body(gw):
+        assert own_chats.install_desktop_opens() == "installed"
+        desktop = gw.connect(HOST)
+        for sid in ("hq-password", "hq-old-nous", "hq-oidc", "hq-nous", "hq-plain"):
+            assert _opened(await _open(desktop, sid), sid), sid
+        for sid in ("telegram-stamped", "other-user"):
+            assert "error" in await _open(desktop, sid), sid
+    _runner(tmp_path, monkeypatch)(body)
+
+
 def test_installed_the_desktop_opens_the_apps_chats(gateway):
     async def body(gw):
         assert own_chats.install_desktop_opens() == "installed"
@@ -132,7 +178,7 @@ def test_installed_the_desktop_opens_the_apps_chats(gateway):
         for sid in ("hq-password", "hq-old-nous", "hq-oidc", "hq-nous", "hq-plain"):
             assert _opened(await _open(desktop, sid), sid), sid
         # Opening it made it the desktop's, as Hermes does for every older chat it opens.
-        assert gw.db.get_session("hq-password")["user_id"] == HOST
+        assert gw.get_session("hq-password")["user_id"] == HOST
     gateway(body)
 
 
@@ -148,7 +194,7 @@ def test_installed_every_other_opener_and_stamp_stays_refused(gateway):
             for sid in ("hq-password", "hq-old-nous", "hq-oidc"):
                 assert _refusal(await _open(stranger, sid)) == "not_found", (subject, sid)
         for sid, _source, stamp in ROWS:
-            assert gw.db.get_session(sid)["user_id"] == stamp, sid  # nothing written
+            assert gw.get_session(sid)["user_id"] == stamp, sid  # nothing written
     gateway(body)
 
 
@@ -174,7 +220,7 @@ def test_after_the_desktop_opens_it_the_app_keeps_it_as_it_keeps_desktop_chats(g
         for operator in (False, True):
             mark = gw.connect(basic("mark"), operator=operator)
             opened = await _open(mark, "hq-password")
-            revision = gw.db.get_session("hq-password")["runtime_revision"]
+            revision = gw.get_session("hq-password")["runtime_revision"]
             renamed = await mark.dispatch({"id": 2, "method": "session.mutate", "params": {
                 "session_id": "hq-password", "request_id": f"rename-{operator}", "expected_revision": revision,
                 "operation": "rename", "payload": {"title": "Renamed in the app"}}})

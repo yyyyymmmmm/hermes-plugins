@@ -9,9 +9,24 @@ import pytest
 
 sys.path.insert(0, os.environ.get("HERMES_AGENT", os.path.expanduser("~/.hermes/hermes-agent")))
 
-import hermes_state_mutation_binding as binding  # noqa: E402
-from gateway.session_contract import Principal  # noqa: E402
-from hermes_state import SessionDB  # noqa: E402
+try:
+    from persistence.sqlite.authority import _binding_history as binding
+    from persistence.authority.runtime import HistoryActor
+    from persistence.sqlite._holder import StoreHolder
+    from persistence.sqlite.conversation._store.sessions import create_session
+    from session_rules import legacy_local as labels
+    LABEL = "login_label"
+
+    class SessionDB(StoreHolder):
+        create_session = create_session
+
+    def Principal(subject, profile, caps, transport):
+        return HistoryActor(profile, subject, labels.login_label(subject), "session:create" in caps)
+except ImportError:
+    import hermes_state_mutation_binding as binding
+    from gateway.session_contract import Principal
+    from hermes_state import SessionDB
+    labels, LABEL = binding, "_login_label"
 
 _spec = importlib.util.spec_from_file_location("own_chats_under_test", Path(__file__).with_name("own_chats.py"))
 own_chats = importlib.util.module_from_spec(_spec)
@@ -23,7 +38,8 @@ NOUS = 'auth:v1:["nous","https://portal.nousresearch.com","u1"]'
 @pytest.fixture(autouse=True)
 def stock_hermes(monkeypatch):
     """Every test starts from Hermes's own function and gets it back afterwards."""
-    monkeypatch.setattr(binding, "_login_label", getattr(binding._login_label, "__wrapped__", binding._login_label))
+    label = getattr(labels, LABEL)
+    monkeypatch.setattr(labels, LABEL, getattr(label, "__wrapped__", label))
     monkeypatch.delenv("HERMES_DASHBOARD_PORTAL_URL", raising=False)
     monkeypatch.setattr("hermes_cli.config.load_config", lambda: {})
 
@@ -76,9 +92,9 @@ def test_installed_every_other_login_is_still_refused(subject, db):
 
 def test_installed_hermes_answers_for_issuer_less_logins_unchanged(db):
     assert own_chats.install() == "installed"
-    assert binding._login_label('auth:v1:["basic","","e2e"]') == "basic:e2e"
-    assert binding._login_label('auth:v1:["basic","https://idp.example","e2e"]') is None
-    assert binding._login_label("uid:501") is None
+    assert getattr(labels, LABEL)('auth:v1:["basic","","e2e"]') == "basic:e2e"
+    assert getattr(labels, LABEL)('auth:v1:["basic","https://idp.example","e2e"]') is None
+    assert getattr(labels, LABEL)("uid:501") is None
     db.create_session("mallory-row", source="desktop", user_id="basic:mallory")
     assert _refused(db, 'auth:v1:["basic","","e2e"]', "mallory-row")
 
@@ -86,8 +102,8 @@ def test_installed_hermes_answers_for_issuer_less_logins_unchanged(db):
 def test_a_configured_portal_is_the_one_that_maps(monkeypatch, db):
     monkeypatch.setenv("HERMES_DASHBOARD_PORTAL_URL", "https://portal.staging.example/")
     assert own_chats.install() == "installed"
-    assert binding._login_label('auth:v1:["nous","https://portal.staging.example","u1"]') == "nous:u1"
-    assert binding._login_label(NOUS) is None
+    assert getattr(labels, LABEL)('auth:v1:["nous","https://portal.staging.example","u1"]') == "nous:u1"
+    assert getattr(labels, LABEL)(NOUS) is None
 
 
 def test_the_config_portal_counts_when_no_env(monkeypatch):
@@ -98,23 +114,23 @@ def test_the_config_portal_counts_when_no_env(monkeypatch):
 
 def test_installing_twice_wraps_once():
     assert own_chats.install() == "installed"
-    first = binding._login_label
+    first = getattr(labels, LABEL)
     assert own_chats.install() == "installed"
-    assert binding._login_label is first
+    assert getattr(labels, LABEL) is first
 
 
 def test_a_fixed_hermes_is_left_alone(monkeypatch):
     def fixed(subject):
         return "nous:probe" if "probe" in str(subject) else None
-    monkeypatch.setattr(binding, "_login_label", fixed)
+    monkeypatch.setattr(labels, LABEL, fixed)
     assert own_chats.install() == "not needed"
-    assert binding._login_label is fixed
+    assert getattr(labels, LABEL) is fixed
 
 
 def test_a_reworked_hermes_is_left_alone(monkeypatch):
-    monkeypatch.delattr(binding, "_login_label")
+    monkeypatch.delattr(labels, LABEL)
     assert own_chats.install() == "absent"
-    assert not hasattr(binding, "_login_label")
+    assert not hasattr(labels, LABEL)
 
 
 # ---- Chats the old password login made (0.9.3) ----

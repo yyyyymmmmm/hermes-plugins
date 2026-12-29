@@ -103,4 +103,6 @@ def test_hermes_fills_a_1password_login_on_its_site_and_nothing_else_changes(mon
     page["origin"] = "http://www.example.com"
     assert tool._bound_page_origin("t", one_password, "login")["error_type"] == "origin_mismatch"
     page["origin"] = "https://example.com"
-    assert tool._bound_page_origin("t", one_password, "login") == "https://example.com"   # exact still fills
+    checked = tool._bound_page_origin("t", one_password, "login")
+    assert checked == hermes_own("t", one_password, "login")
+    assert getattr(checked, "origin", checked) == "https://example.com"

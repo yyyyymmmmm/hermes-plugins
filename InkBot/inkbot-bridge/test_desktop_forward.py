@@ -99,7 +99,7 @@ def _legacy(monkeypatch, db):
 def _owner(monkeypatch, db, key, epoch):
     from gateway.session_authority import LiveSession, SessionAuthority
     from tui_gateway import owner_forward
-    authority = SessionAuthority(SimpleNamespace(_draining=False), profile_id="owned", instance_id="gateway", db=db, epoch=epoch)
+    authority = SessionAuthority(SimpleNamespace(_draining=False), profile_id="owned", instance_id="gateway", persistence=db, epoch=epoch)
     authority.sessions[key] = LiveSession(SimpleNamespace(platform=None, user_id="desktop"), "route")
     monkeypatch.setattr(authority, "_schedule", lambda ref: None)
 
@@ -128,16 +128,16 @@ def _submit(sid, text):
 
 
 def test_a_chat_open_in_the_desktop_app_takes_the_apps_message_in_the_gateways_queue(home, monkeypatch, installed):
-    from hermes_state import SessionDB
-    from hermes_state_runtime import begin_runtime_epoch, list_session_admissions
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
     from tui_gateway import server
-    db = SessionDB(db_path=home / "state.db")
+    db = open_persistence(profile_scope(home=home), eager=True)
     sid, key, turns, emitted = _legacy(monkeypatch, db)
     try:
-        db.create_session(key, "test")
+        db.sessions.create(NewSession(session_id=key, source="test"))
         with _desktop_tile(home, key) as gateway_pid:
             monkeypatch.setattr("gateway.status.live_gateway_pid_for_home", lambda _h: gateway_pid)
-            epoch = begin_runtime_epoch(db, instance_id="gateway")
+            epoch = db.runtime.begin_epoch(instance_id="gateway")
             _owner(monkeypatch, db, key, epoch)
 
             reply = _submit(sid, "from my phone")
@@ -145,8 +145,8 @@ def test_a_chat_open_in_the_desktop_app_takes_the_apps_message_in_the_gateways_q
             assert "error" not in reply, reply      # 0.9.15: 4090 SESSION_NOT_OWNED "open in another Hermes window"
             assert reply["result"]["status"] == "queued" and reply["result"]["forwarded"] is True
             assert turns == []                      # nothing ran in hermes serve
-            rows = list_session_admissions(db, session_id=key)
-            assert [(r["status"], r["payload"]["text"]) for r in rows] == [("queued", "from my phone")]
+            rows = db.admissions.list(session_id=key, pending_only=False)
+            assert [(r.status, r.payload["text"]) for r in rows] == [("queued", "from my phone")]
             assert not any(e == "error" for e, *_ in emitted)
     finally:
         server._sessions.pop(sid, None)
@@ -156,14 +156,15 @@ def test_a_chat_open_in_the_desktop_app_takes_the_apps_message_in_the_gateways_q
 def test_a_holder_outside_the_gateway_keeps_hermess_refusal(home, monkeypatch, installed):
     """A terminal or another ``hermes serve`` runs its own turns: handing the message to the gateway would be a second
     writer, so the refusal stays."""
-    from hermes_state import SessionDB
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
     from tui_gateway import owner_forward, server
-    db = SessionDB(db_path=home / "state.db")
+    db = open_persistence(profile_scope(home=home), eager=True)
     sid, key, turns, _ = _legacy(monkeypatch, db)
     forwarded = []
     monkeypatch.setattr(owner_forward, "forward_prompt", lambda *a, **k: forwarded.append(a) or {})
     try:
-        db.create_session(key, "test")
+        db.sessions.create(NewSession(session_id=key, source="test"))
         with _desktop_tile(home, key):
             monkeypatch.setattr("gateway.status.live_gateway_pid_for_home", lambda _h: 1)   # launchd, not the holder
             reply = _submit(sid, "from my phone")
@@ -175,12 +176,13 @@ def test_a_holder_outside_the_gateway_keeps_hermess_refusal(home, monkeypatch, i
 
 
 def test_no_gateway_running_keeps_hermess_refusal(home, monkeypatch, installed):
-    from hermes_state import SessionDB
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
     from tui_gateway import server
-    db = SessionDB(db_path=home / "state.db")
+    db = open_persistence(profile_scope(home=home), eager=True)
     sid, key, turns, _ = _legacy(monkeypatch, db)
     try:
-        db.create_session(key, "test")
+        db.sessions.create(NewSession(session_id=key, source="test"))
         with _desktop_tile(home, key):
             monkeypatch.setattr("gateway.status.live_gateway_pid_for_home", lambda _h: None)
             reply = _submit(sid, "from my phone")
@@ -193,16 +195,17 @@ def test_no_gateway_running_keeps_hermess_refusal(home, monkeypatch, installed):
 
 def test_the_gateway_gone_by_the_hand_off_keeps_hermess_refusal(home, monkeypatch, installed):
     """The holder was the gateway but no ready gateway answers: Hermes's own ``OwnerNotRunning`` answer, the refusal."""
-    from hermes_state import SessionDB
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
     from tui_gateway import owner_forward, server
-    db = SessionDB(db_path=home / "state.db")
+    db = open_persistence(profile_scope(home=home), eager=True)
     sid, key, turns, _ = _legacy(monkeypatch, db)
 
     def gone(_home):
         raise owner_forward.OwnerNotRunning("the gateway that owns it is stopped")
     monkeypatch.setattr(owner_forward, "discover_owner", gone)
     try:
-        db.create_session(key, "test")
+        db.sessions.create(NewSession(session_id=key, source="test"))
         with _desktop_tile(home, key) as gateway_pid:
             monkeypatch.setattr("gateway.status.live_gateway_pid_for_home", lambda _h: gateway_pid)
             reply = _submit(sid, "from my phone")
@@ -214,12 +217,13 @@ def test_the_gateway_gone_by_the_hand_off_keeps_hermess_refusal(home, monkeypatc
 
 
 def test_an_unowned_chat_runs_here_as_before(home, monkeypatch, installed):
-    from hermes_state import SessionDB
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
     from tui_gateway import server
-    db = SessionDB(db_path=home / "state.db")
+    db = open_persistence(profile_scope(home=home), eager=True)
     sid, key, turns, _ = _legacy(monkeypatch, db)
     try:
-        db.create_session(key, "test")
+        db.sessions.create(NewSession(session_id=key, source="test"))
         reply = _submit(sid, "hello")
         assert "error" not in reply, reply
         assert turns == [sid]
@@ -253,17 +257,31 @@ def test_installs_once_and_leaves_a_hermes_without_the_pieces_alone(monkeypatch)
 
 # ── The hand-off's frame limit ───────────────────────────────────────────────────────────────────────────────
 
-def test_the_hand_off_reads_a_resume_answer_over_one_mebibyte(monkeypatch):
+@pytest.mark.parametrize("legacy", [False, True], ids=["native", "legacy-patch"])
+def test_the_hand_off_reads_a_resume_answer_over_one_mebibyte(monkeypatch, legacy):
     """The gateway's ``session.resume`` answer for a long chat is over 1 MiB; Hermes's dial closed with "frame exceeds
     limit" (code 1009) before the message was handed over."""
     import hermes_cli.gateway_client as gateway_client
     from tui_gateway import owner_forward
     from websockets.asyncio.server import serve
 
-    original = owner_forward.connect_owner
     module = _fresh()
-    assert module.install_frame_limit() == "installed"
-    assert module.install_frame_limit() == "already"
+    if legacy:
+        @contextlib.asynccontextmanager
+        async def old_dial(home, endpoint):
+            from websockets.asyncio.client import connect
+            url, protocols = gateway_client.gateway_ws_target(endpoint, "ticket")
+            async with connect(url, subprotocols=protocols, open_timeout=10, proxy=None) as ws:
+                async with gateway_client.GatewayClient(ws) as client:
+                    yield client
+
+        monkeypatch.setattr(owner_forward, "connect_owner", old_dial)
+        assert module.install_frame_limit() == "installed"
+        assert module.install_frame_limit() == "already"
+    else:
+        original = owner_forward.connect_owner
+        assert module.install_frame_limit() == "not needed"
+        assert owner_forward.connect_owner is original
     big = "x" * (3 * 1024 * 1024)
 
     async def gateway(ws):
@@ -275,17 +293,14 @@ def test_the_hand_off_reads_a_resume_answer_over_one_mebibyte(monkeypatch):
         async with serve(gateway, "127.0.0.1", 0, subprotocols=[gateway_client.GATEWAY_WS_PROTOCOL],
                          max_size=None) as server:
             port = server.sockets[0].getsockname()[1]
-            monkeypatch.setattr(gateway_client, "_session_ticket", lambda _h, _e: "ticket")
+            monkeypatch.setattr(gateway_client, "_session_ticket", lambda _h, _e, *, scope=None: "ticket")
             monkeypatch.setattr(gateway_client, "gateway_ws_target",
                                 lambda _e, _t: (f"ws://127.0.0.1:{port}", [gateway_client.GATEWAY_WS_PROTOCOL]))
             async with owner_forward.connect_owner(Path("/tmp"), "endpoint") as client:
                 return await asyncio.wait_for(client.rpc("session.resume", session_id="k"), 10)
 
-    try:
-        answer = asyncio.run(scenario())
-        assert len(answer["history"]) == len(big)
-    finally:
-        owner_forward.connect_owner = original
+    answer = asyncio.run(scenario())
+    assert answer["history"] == big
 
 
 def test_the_frame_limit_steps_aside_when_hermes_sets_one_or_reworks_the_dial(monkeypatch):

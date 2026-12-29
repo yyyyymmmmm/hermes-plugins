@@ -11,19 +11,64 @@ import pytest
 
 sys.path.insert(0, os.environ.get("HERMES_AGENT", os.path.expanduser("~/.hermes/hermes-agent")))
 
-import hermes_state_sessions as sessions  # noqa: E402
-from hermes_state import SessionDB  # noqa: E402
+try:
+    from persistence.sqlite.conversation._store import sessions, messages
+    from persistence.sqlite._holder import StoreHolder
+    LISTER, READER = sessions, StoreHolder
+
+    class SessionDB(StoreHolder):
+        create_session = sessions.create_session
+        append_messages_batch = messages.append_messages_batch
+        set_session_pinned = sessions.set_session_pinned
+        set_session_archived = sessions.set_session_archived
+
+        def list_sessions_rich(self, **kwargs):
+            return sessions.list_sessions_rich(self, **kwargs)
+except ImportError:
+    import hermes_state_sessions as sessions
+    from hermes_state import SessionDB
+    LISTER = next(c for c in SessionDB.__mro__ if "list_sessions_rich" in vars(c))
+    READER = next(c for c in SessionDB.__mro__ if "_read_all" in vars(c))
 
 _spec = importlib.util.spec_from_file_location("page_previews_under_test", Path(__file__).with_name("page_previews.py"))
 page_previews = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(page_previews)
 
 FIRST = "first message of "
-LISTER = next(c for c in SessionDB.__mro__ if "list_sessions_rich" in vars(c))
-READER = next(c for c in SessionDB.__mro__ if "_read_all" in vars(c))
-# A Hermes with the fix (it picks the page first) gets "not needed" and runs only the tests marked for it.
 FIXED = "page AS (" in inspect.getsource(vars(LISTER)["list_sessions_rich"])
-stock_only = pytest.mark.skipif(FIXED, reason="this Hermes picks the page first")
+
+
+@pytest.fixture
+def legacy_listing(monkeypatch, stock_hermes):
+    """On fixed Hermes exercise the old projection order against the real SQLite store.
+    Reuse Hermes's filters, projection, ordering, binds and row shaping; move the
+    SELECT back inside the ranked query, before its LIMIT, as on the old engine.
+    """
+    if not FIXED:
+        return
+    read = READER._read_all
+
+    def before_limit(self, sql, params=()):
+        if "page AS (" in sql and "WITH RECURSIVE chain" in sql:
+            chain, ranked = sql.split("page AS (", 1)
+            rank, projection = ranked.split("LIMIT ? OFFSET ?", 1)
+            columns, join = projection.split("page.effective_last_active AS _effective_last_active", 1)
+            prompt = join.split("s.id = page.page_id", 1)[1].split("ORDER BY _effective_last_active", 1)[0]
+            order = rank.split("SELECT s.id AS page_id,", 1)[1].replace(
+                "FROM sessions s", "FROM sessions s " + prompt, 1)
+            order = order.replace("AS effective_last_active", "AS _effective_last_active").replace(
+                "ORDER BY effective_last_active", "ORDER BY _effective_last_active")
+            sql = chain.rstrip().removesuffix(",") + columns.lstrip()[1:] + order + " LIMIT ? OFFSET ?"
+        return read(self, sql, params)
+
+    monkeypatch.setattr(READER, "_read_all", before_limit)
+    source = inspect.getsource
+    listing = LISTER.list_sessions_rich
+    monkeypatch.setattr(page_previews.inspect, "getsource", lambda fn: (
+        source(fn).replace("page AS (", "") if fn is listing else source(fn)))
+
+
+stock_only = pytest.mark.usefixtures("legacy_listing")
 
 
 def _stock(fn):
@@ -171,7 +216,6 @@ def test_a_hermes_that_picks_the_page_first_is_left_alone(monkeypatch):
     assert vars(LISTER)["list_sessions_rich"] is list_sessions_rich
 
 
-@pytest.mark.skipif(not FIXED, reason="this Hermes still reads every chat's first message")
 def test_a_fixed_hermes_gets_not_needed(path, monkeypatch):
     listing = vars(LISTER)["list_sessions_rich"]
     assert page_previews.install() == "not needed"

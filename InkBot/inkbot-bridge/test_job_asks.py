@@ -3,13 +3,13 @@ own, nobody watching) can ask for a command's approval or ask a question: the ca
 chat and the answer reaches Hermes's own wait. Run with Hermes's own python from the plugin folder, e.g.
 ``~/.hermes/hermes-agent/venv/bin/python -m pytest -q test_job_asks.py`` (HERMES_AGENT names another checkout).
 
-Real: Hermes's approval wait (``tools.approval_gateway_wait._await_gateway_decision``, its queue, timeout and
+Real: Hermes's approval wait (``approval.gateway_wait._await_gateway_decision``, its queue, timeout and
 ``resolve_gateway_approval``), its clarify registry (``tools.clarify_gateway``), ``LocalSessionAdapter`` (its own
 ``send_clarify`` refusal and the add-on's wrapper around it), the turn's context (session key, ``viewer_turn``),
 ``tui_gateway`` server requests (contract-checked frames, ``resolve_response``, ``cancel``) and the socket between the
 two sides. Replaced: the app (the test reads the frames Hermes writes and answers them), the server's record of the
-chat (one entry in ``server._sessions``), the gateway's live session (its viewers) and the admission row Hermes reads
-to tell a job's turn from a typed one. Both sides share this process, so the listener runs under another thread name."""
+chat (one entry in ``server._sessions``), the gateway's live session (its viewers). Hermes reads a real
+claimed admission to tell a job's turn from a typed one. Both sides share this process, so the listener runs under another thread name."""
 import asyncio
 import contextlib
 import contextvars
@@ -84,21 +84,33 @@ class Live:
 
 
 @pytest.fixture
-def gateway(logins, folder, adapter_class, monkeypatch):
+def job_payload():
+    return {"text": "report", "local_automation_v1": {"owner": SESSION}}
+
+
+@pytest.fixture
+def gateway(logins, folder, adapter_class, monkeypatch, tmp_path, job_payload, request):
     """The gateway's local adapter with the add-on installed, and one Bot Chat whose turn came from a job."""
     assert logins.install_job_asks(folder) == "installed"
     assert logins.install_job_asks(folder) == "already"
     live = Live()
-    authority = SimpleNamespace(runner=None, sessions={SESSION: live}, db=object())
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
+    db = open_persistence(profile_scope(home=tmp_path), eager=True)
+    request.addfinalizer(db.close)
+    db.sessions.create(NewSession(session_id=SESSION, source="cli"))
+    epoch = db.runtime.begin_epoch(instance_id="gateway")
+    db.admissions.admit(epoch=epoch, principal_id="desktop", session_id=SESSION,
+                        request_id="test-turn", payload=job_payload)
+    assert db.admissions.claim(epoch=epoch, session_id=SESSION)
+    row, = db.admissions.list(session_id=SESSION)
+    assert row.status == "started" and row.payload == job_payload
+    authority = SimpleNamespace(runner=None, sessions={SESSION: live}, persistence=db)
     adapter = adapter_class(authority)
     adapter.policies[SESSION] = SimpleNamespace(source="cli", platform="cli", request_json="{}")
-    admission = {"payload": {"text": "report", "local_automation_v1": {"owner": SESSION}}}
-    import hermes_state_runtime
-    monkeypatch.setattr(hermes_state_runtime, "list_session_admissions",
-                        lambda db, session_id=None: [{"status": "started", **admission}])
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setattr(approval_context, "_get_approval_timeout", lambda: 20)
-    return SimpleNamespace(adapter=adapter, live=live, admission=admission, path=logins.socket_path(folder))
+    return SimpleNamespace(adapter=adapter, live=live, path=logins.socket_path(folder))
 
 
 @pytest.fixture
@@ -159,7 +171,7 @@ def listener(logins, folder):
 @contextlib.contextmanager
 def job_turn(monkeypatch, key=BOT_CHAT, session=SESSION):
     """The context a job's turn in a Bot Chat runs with: its session key and id, and no viewer who typed it."""
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setenv("HERMES_SESSION_ID", session)
     token = approval_context.set_current_session_key(key)
     ids = approval_context.set_current_observability_context(session_id=session)
@@ -191,7 +203,7 @@ def in_background(call, *args, **kwargs):
 
 def wait_for_approval(notify, key=BOT_CHAT, command=COMMAND, **flags):
     """Hermes's own gateway approval wait, as the terminal tool's guard calls it."""
-    from tools.approval_gateway_wait import _await_gateway_decision
+    from approval.gateway_wait import _await_gateway_decision
     data = {"command": command, "pattern_key": "network", "pattern_keys": ["network"], "description": "network request",
             "allow_permanent": True, "allow_session": True, **flags}
     return _await_gateway_decision(key, notify, data, surface="gateway")
@@ -200,7 +212,7 @@ def wait_for_approval(notify, key=BOT_CHAT, command=COMMAND, **flags):
 @pytest.fixture
 def hooked(logins, gateway, monkeypatch):
     """Hermes's ``pre_approval_request`` reaches the add-on's bridge, as the plugin hook does in the gateway."""
-    from tools import approval_context
+    from approval import context as approval_context
     seen = []
 
     def fire(name, **kwargs):
@@ -230,7 +242,7 @@ def test_an_approval_in_a_jobs_turn_shows_in_the_app_and_its_choice_answers_herm
         thread.join(10)
     decision = box["value"]
     assert decision["resolved"] and decision["choice"] == choice
-    from tools.approval import list_gateway_approvals
+    from approval.gate import list_gateway_approvals
     assert list_gateway_approvals(BOT_CHAT) == []
 
 
@@ -243,7 +255,7 @@ def test_a_smart_denied_approval_only_offers_once_or_deny(gateway, hooked, app, 
         assert frame["params"]["choices"] == ["once", "deny"]
         app.answer(frame, {"choice": "always"})   # not offered: never applied
         time.sleep(1.5)
-        from tools.approval import resolve_gateway_approval
+        from approval.gate import resolve_gateway_approval
         resolve_gateway_approval(BOT_CHAT, "deny")
         thread.join(10)
     assert box["value"]["choice"] == "deny"
@@ -254,7 +266,7 @@ def test_the_card_comes_down_when_the_approval_is_answered_elsewhere(gateway, ho
     with job_turn(monkeypatch):
         thread, box = in_background(wait_for_approval, lambda data: None)
         frame = app.frame("approval")
-        from tools.approval import resolve_gateway_approval
+        from approval.gate import resolve_gateway_approval
         assert resolve_gateway_approval(BOT_CHAT, "once") == 1
         thread.join(10)
         assert box["value"]["choice"] == "once"
@@ -263,7 +275,7 @@ def test_the_card_comes_down_when_the_approval_is_answered_elsewhere(gateway, ho
 
 
 def test_the_card_comes_down_when_the_approval_times_out(gateway, hooked, app, listener, monkeypatch):
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setattr(approval_context, "_get_approval_timeout", lambda: 2)
     app.open_chat()
     with job_turn(monkeypatch):
@@ -288,7 +300,7 @@ def test_a_chat_opened_late_still_gets_the_card(gateway, hooked, app, listener, 
 
 def test_a_server_that_hangs_up_leaves_hermes_to_its_own_timeout(logins, gateway, hooked, folder, monkeypatch):
     """The dashboard side goes away mid-wait (restarted, stopped): no crash, no answer invented, Hermes times out."""
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setattr(approval_context, "_get_approval_timeout", lambda: 2)
 
     class HelloThenHangUp(socketserver.StreamRequestHandler):
@@ -311,7 +323,7 @@ def test_a_server_that_hangs_up_leaves_hermes_to_its_own_timeout(logins, gateway
 
 
 def test_without_the_server_the_approval_waits_as_hermes_would(logins, gateway, hooked, monkeypatch):
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setattr(approval_context, "_get_approval_timeout", lambda: 1)
     with job_turn(monkeypatch):
         assert logins.bridge_kinds(gateway.path) == frozenset()
@@ -365,6 +377,8 @@ def _addon(monkeypatch):
     spec.loader.exec_module(addon)
     sent = []
     monkeypatch.setattr(addon, "_dispatcher_for", lambda: SimpleNamespace(submit=sent.append))
+    # Do not start the unrelated lock-screen worker against the test socket directory.
+    monkeypatch.setattr(addon, "_live_step", lambda *_: None)
     monkeypatch.setattr(addon, "_sender", lambda profile: "Otto")
     # This test process imports ``tui_gateway.server`` (the app's side); the hooks here run as in the gateway.
     monkeypatch.setattr(addon, "_serves_app_sessions", lambda: False)
@@ -374,8 +388,8 @@ def _addon(monkeypatch):
 def test_a_cli_surface_bot_chat_approval_alerts_and_opens_its_chat(gateway, adapter_class, monkeypatch):
     addon, sent = _addon(monkeypatch)
     addon.gateway_logins._adapters.add(gateway.adapter)
-    from tools import approval
-    from tools.approval_gateway_wait import _ApprovalEntry
+    from approval import gate as approval
+    from approval.gateway_wait import _ApprovalEntry
     entry = _ApprovalEntry({"command": COMMAND, "pattern_key": "network", "pattern_keys": ["network"]})
     approval._gateway_queues[BOT_CHAT] = [entry]
     try:
@@ -506,14 +520,19 @@ def test_the_question_comes_down_when_hermes_stops_waiting(logins, gateway, app,
     assert cancel is not None and cancel["method"] == "clarify", sid
 
 
-def test_a_typed_turn_or_a_watched_chat_keeps_hermess_own_clarify(logins, gateway, app, listener, monkeypatch):
+@pytest.mark.parametrize("job_payload", [{"text": "typed by the user"}])
+def test_a_typed_turn_keeps_hermess_own_clarify(logins, gateway, app, listener, monkeypatch, job_payload):
     app.open_chat()
     with job_turn(monkeypatch):
         logins.note_clarify(gateway.path, BOT_CHAT)
-    gateway.admission["payload"] = {"text": "typed by the user"}
     _, sent = ask(gateway.adapter)
     assert sent.success and app.frame("clarify", timeout=1) is None, "Hermes's own prompt: a viewer's turn waits"
-    gateway.admission["payload"] = {"text": "report", "local_automation_v1": {}}
+
+
+def test_a_watched_chat_keeps_hermess_own_clarify(logins, gateway, app, listener, monkeypatch):
+    app.open_chat()
+    with job_turn(monkeypatch):
+        logins.note_clarify(gateway.path, BOT_CHAT)
     gateway.live.watch("session:respond")
     _, sent = ask(gateway.adapter)
     assert app.frame("clarify", timeout=1) is None, "a viewer is watching: Hermes asks it"
@@ -526,8 +545,9 @@ def test_without_the_server_hermes_refuses_the_question_as_before(logins, gatewa
     assert not sent.success and "no viewer can answer" in sent.error
 
 
-def test_without_the_server_the_bot_is_told_at_once_to_ask_in_its_reply(gateway, monkeypatch):
+def test_without_the_server_the_bot_is_told_at_once_to_ask_in_its_reply(gateway, folder, monkeypatch):
     addon, _ = _addon(monkeypatch)
+    monkeypatch.setattr(addon.push, "data_dir", lambda: folder)
     addon.gateway_logins._adapters.add(gateway.adapter)
     with job_turn(monkeypatch):
         blocked = addon.pre_tool_call(tool_name="clarify", args={"question": "Which one?"})

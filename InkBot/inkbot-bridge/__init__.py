@@ -198,6 +198,7 @@ def _bridge_module(stem):
 
 
 inkbot_progress = _bridge_module("inkbot_progress")
+effort_policy = _bridge_module("effort_policy")
 
 
 def _install_interactive(ctx):
@@ -407,6 +408,12 @@ def pre_llm_call(platform="", parent_session_id="", user_message=None, conversat
     interactive = in_app or inkbot_progress.native_ui_turn(platform)
     if not interactive and not served:
         return None
+    if (platform in ("desktop", "tui") and not parent_session_id and kwargs.get("is_first_turn")
+            and effort_policy.quick(user_message)):
+        try:
+            effort_policy.note(session_id, turn_id, user_message, effort_policy.enabled())
+        except Exception:
+            log.debug("inkbot-bridge: keeping configured effort")
     notes = [shopping_note] if (in_app and shopping_note) else []
     note = inkbot_progress.context_for(
         in_app_chat=interactive, platform=platform, parent_session_id=parent_session_id,
@@ -1104,6 +1111,7 @@ def _tasks_prep_job():
 
 
 def register(ctx):
+    effort_policy.register(ctx)
     ctx.register_hook("pre_approval_request", pre_approval_request)
     ctx.register_hook("post_approval_response", post_approval_response)
     ctx.register_hook("pre_tool_call", pre_tool_call)

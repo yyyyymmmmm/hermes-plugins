@@ -54,7 +54,8 @@ def main():
     base = Path.home()
     if base.name != 'InkBot Preview' or base.is_symlink():
         raise SystemExit('仅允许隔离试装')
-    dest = base / catalog['suiteVersion']
+    # Candidate and release may share a suite version. Never open stale code as the new build.
+    dest = base / (catalog['suiteVersion'] + '-' + catalog['plugins']['inkbot-bridge']['sha256'][:12])
     if dest.exists() or dest.is_symlink():
         print('目录已存在，未覆盖。请检查：', dest)
         return

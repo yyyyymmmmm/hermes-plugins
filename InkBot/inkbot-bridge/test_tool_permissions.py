@@ -323,7 +323,7 @@ lifecycle.invoke_hook = lambda *a, **k: [verdict]
 details = plugins._get_pre_tool_call_directive_details("mcp__linear__create_issue", {"title": "x"})
 out["details"] = [details.action, details.message, details.rule_key]
 asked = []
-approval.request_tool_approval = lambda tool, reason, rule_key="": asked.append([tool, reason, rule_key]) or {
+approval.request_tool_approval = lambda tool, reason, rule_key="", *, effect=None, approval_callback=None: asked.append([tool, reason, rule_key]) or {
     "approved": False, "message": "BLOCKED: the user said no"}
 out["denied"] = plugins._resolve_block_from_details(details, "mcp__linear__create_issue")
 out["asked"] = asked

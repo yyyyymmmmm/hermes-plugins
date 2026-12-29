@@ -14,23 +14,34 @@ def test_standalone_owner_scoping(tmp_path, monkeypatch):
     from hermes_cli import profiles, web_server_cron
     import test_tasks
 
+    import sqlite3
+    from contextlib import closing
     home = tmp_path / 'default'
     home.mkdir()
+
+    def seed(fn):
+        with closing(sqlite3.connect(home / 'state.db')) as conn, conn:
+            fn(conn)
+
     db = SessionDB(db_path=home / 'state.db')
     for sid, source, user in [('owned', 'tui', 'basic:alice'), ('foreign', 'tui', 'uid:foreign'),
                               ('unowned', 'tui', None), ('message', 'telegram', 'basic:alice'),
                               ('bound', 'tui', 'basic:alice')]:
         db.create_session(sid, source=source, user_id=user)
         db.end_session(sid, end_reason='done')
-    from hermes_state_keys import local_identity
-    from hermes_state_local import POLICY_PREFIX
+    try:
+        from hermes_state_keys import local_identity
+        from hermes_state_local import POLICY_PREFIX
+    except ModuleNotFoundError:
+        from persistence.sqlite._state.keys import local_identity
+        from persistence.sqlite.conversation._store.local import POLICY_PREFIX
     closed = local_identity(str(home), 'basic:alice', 'request-1')
     db.create_session(closed, source='desktop', user_id='basic:alice')
     policy = {'profile_id': str(home), 'principal_id': 'basic:alice', 'request_id': 'request-1',
               'session_id': closed, 'route': 'test-local-route', 'entry': {'session_id': closed}}
-    db._execute_write(lambda conn: conn.execute('UPDATE sessions SET chat_id=?,session_key=? WHERE id=?',
+    seed(lambda conn: conn.execute('UPDATE sessions SET chat_id=?,session_key=? WHERE id=?',
                                                 (closed, policy['route'], closed)))
-    db._execute_write(lambda conn: conn.execute('INSERT INTO state_meta(key,value) VALUES(?,?)',
+    seed(lambda conn: conn.execute('INSERT INTO state_meta(key,value) VALUES(?,?)',
                                                 (POLICY_PREFIX + closed, json.dumps(policy))))
     db.end_session(closed, end_reason='done')
     call = {'id': 'call-1', 'type': 'function', 'function': {'name': 'write_file',
@@ -38,9 +49,9 @@ def test_standalone_owner_scoping(tmp_path, monkeypatch):
     db.append_message('owned', 'assistant', '', tool_calls=[call])
     db.append_message('owned', 'tool', json.dumps({'output': 'ok', 'exit_code': 0}),
                       tool_call_id='call-1', tool_name='write_file')
-    db._execute_write(lambda conn: conn.execute('INSERT INTO state_meta(key,value) VALUES(?,?)',
+    seed(lambda conn: conn.execute('INSERT INTO state_meta(key,value) VALUES(?,?)',
                      ('gateway.history_control.v1.bound', json.dumps([str(home), 'uid:foreign']))))
-    with db._read_ctx() as conn:
+    with closing(sqlite3.connect(home / 'state.db')) as conn:
         before = list(conn.execute('SELECT key,value FROM state_meta ORDER BY key'))
     db.close()
     monkeypatch.setattr(profiles, 'get_profile_dir', lambda name: home if name == 'default' else tmp_path / name)
@@ -83,7 +94,7 @@ def test_standalone_owner_scoping(tmp_path, monkeypatch):
         'sessions': [{'profile': 'default', 'id': 'owned', 'state': 'none'},
                      {'profile': 'default', 'id': closed, 'state': 'none'}]}
     db = SessionDB(db_path=home / 'state.db', read_only=True)
-    with db._read_ctx() as conn:
+    with closing(sqlite3.connect(home / 'state.db')) as conn:
         assert list(conn.execute('SELECT key,value FROM state_meta ORDER BY key')) == before
     db.close()
 
@@ -99,7 +110,10 @@ def test_authorization_and_evidence_share_one_snapshot(tmp_path, monkeypatch):
     """A write landing between the ownership check and the evidence read is invisible to both:
     the session is judged and read as it was at one instant."""
     from hermes_cli import profiles, web_server_cron
-    import hermes_state_local_migration as migration
+    try:
+        import hermes_state_local_migration as migration
+    except ModuleNotFoundError:
+        from session_rules import legacy_local as migration
     import test_tasks
 
     home = tmp_path / 'default'
@@ -121,7 +135,7 @@ def test_authorization_and_evidence_share_one_snapshot(tmp_path, monkeypatch):
     monkeypatch.setattr(api.session_pr_status, '_api', lambda *_: pytest.fail('asked GitHub'))
     real_row = migration.legacy_history_row
 
-    def check_then_race(row):
+    def check_then_race(row, *rules):
         # Another writer commits right after ownership was judged: a pull request appears.
         writer = SessionDB(db_path=home / 'state.db')
         call = {'id': 'c1', 'type': 'function', 'function': {'name': 'terminal',
@@ -130,7 +144,7 @@ def test_authorization_and_evidence_share_one_snapshot(tmp_path, monkeypatch):
         writer.append_message('chat', 'tool', json.dumps({'output': 'https://github.com/a/b/pull/7', 'exit_code': 0}),
                               tool_call_id='c1', tool_name='terminal')
         writer.close()
-        return real_row(row)
+        return real_row(row, *rules)
     monkeypatch.setattr(migration, 'legacy_history_row', check_then_race)
 
     def login(request: Request):

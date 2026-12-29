@@ -26,9 +26,12 @@ def _stock(fn):
 @pytest.fixture(autouse=True)
 def stock_hermes():
     """Every test starts from Hermes's own functions and prompt and gets them back afterwards."""
+    request = getattr(titles, "request_title", None)
     originals = (_stock(titles.generate_title), _stock(titles.derive_title), titles._TITLE_PROMPT_TEMPLATE)
     titles.generate_title, titles.derive_title, _ = originals
     yield
+    if request is not None:
+        titles.request_title = request
     titles.generate_title, titles.derive_title, titles._TITLE_PROMPT_TEMPLATE = originals
 
 
@@ -78,7 +81,7 @@ def test_install_asks_for_a_phone_line(monkeypatch):
     prompt = sent[0]
     assert short_titles.RULE.strip() in prompt
     assert prompt.count(" words") >= 1 and "3 to 7 words" not in prompt
-    assert '{"title": "..."}' in prompt  # the rest of Hermes's prompt is still there
+    assert titles._TITLE_PROMPT_TEMPLATE.strip().splitlines()[-1] in prompt and '{"title": "..."' in prompt  # the rest of Hermes's prompt is still there
 
 
 def test_long_model_title_is_shortened(monkeypatch):
@@ -108,12 +111,12 @@ def test_auto_title_session_uses_the_short_names(monkeypatch):
     _model_says(monkeypatch, "Investigate flaky auth test on the CI runner")
     stored = {}
 
-    def persist(session_db, session_id, title, *, source, dedupe=True):
+    def persist(session_db, session_id, title, *, source, dedupe=True, persistence=None, replace=False):
         stored[source] = title
         return title
 
     monkeypatch.setattr(titles, "_persist_session_title", persist)
-    monkeypatch.setattr(titles, "_has_upgraded_title", lambda *a: False, raising=False)
+    monkeypatch.setattr(titles, "_has_upgraded_title", lambda *a, **kw: False, raising=False)
     titles.auto_title_session(object(), "s1", "the auth test keeps failing on CI, can you dig in?")
     assert stored and all(len(t) <= short_titles.LIMIT for t in stored.values()), stored
 

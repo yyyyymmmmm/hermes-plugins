@@ -72,5 +72,20 @@ def install() -> str:
         wrapper.__wrapped__ = original
         wrapper.__doc__ = original.__doc__
         setattr(wrapper, MARK, True)
+    # Current Hermes consumes a TitleReply directly, bypassing generate_title.
+    request = getattr(titles, "request_title", None)
+    if callable(request) and not getattr(request, MARK, False):
+        from dataclasses import is_dataclass, replace
+        from functools import wraps
+
+        @wraps(request)
+        def request_title(*args, **kwargs):
+            reply = request(*args, **kwargs)
+            if is_dataclass(reply) and isinstance(getattr(reply, "title", None), str):
+                return replace(reply, title=shorten(reply.title))
+            return reply
+
+        setattr(request_title, MARK, True)
+        titles.request_title = request_title
     titles.generate_title, titles.derive_title = generate_title, derive_title
     return "installed"
